@@ -27,7 +27,7 @@ The app never sends more than 30% power (76 of 255).
 
 ## Update it
 
-Change `VERSION` near the top of the script in `index.html` with every update. The number is shown beside the battery, on the start screen and in the parent settings.
+Change `VERSION` near the top of the script in `index.html` with every update. The number is shown in the driving screen's top bar, on the start screen and in the parent settings.
 
 ## Test it
 

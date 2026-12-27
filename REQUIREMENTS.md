@@ -24,7 +24,7 @@ A child who can’t read should be able to drive the train, and stop it, without
 
 ![Kids' view](images/driving-screen.png)
 
-Connection, battery, settings\
+Connection, settings\
 Settings open after a 3-second hold\
 Forward, shown at step 3 of 5\
 Each tap fills one more dot\
@@ -42,7 +42,7 @@ While going forward, it slows the train
 | Track blue | `#1D5FA8` | Reverse | 6.5 : 1 |
 | Cream | `#FFF6E5` | Background | Not used behind white |
 | Ink | `#1F2A37` | Text and icons on cream | Not used behind white |
-| Lamp amber | `#F2A900` | Connecting, low battery | Ink symbols only |
+| Lamp amber | `#F2A900` | Connecting | Ink symbols only |
 
 Colour never works alone: each button also has its own shape and place, so the app works for colour-blind children.
 
@@ -129,7 +129,6 @@ S2 can’t be guaranteed: the phone may cut the app off before Stop is sent. A p
 | P3 | A parent can change the speed of each step between 1% and 30%. A step can’t be slower than the one before it. | Must |
 | P4 | A parent can swap forward and reverse, in case the motor is mounted backwards. | Must |
 | P5 | Settings are kept on the phone between uses. | Must |
-| P6 | The battery icon shows the hub’s charge and gets an amber background at 20% or less. | Should |
 | P7 | A parent can choose port A, B, C or D. The default is A. | Should |
 
 ### Quality
@@ -148,7 +147,7 @@ The app connects to the hub over Bluetooth Low Energy and writes 11-byte command
 
 - **Service:** `FFF0`
 - **Commands:** written to `FFF2`, always with response. The hub ignores writes without response.
-- **Battery:** notifications on `FFF1`, in the form `5A 6B 01 00 01 <battery %> <checksum>`.
+- **Battery:** the hub reports it as notifications on `FFF1`, in the form `5A 6B 01 00 01 <battery %> <checksum>`. The app doesn't show it: on the tested hub the number never changed while the battery ran down.
 - **After connecting:** send Stop first. The hub ignores drive commands until it has received one.
 - **While connected:** repeat the current command every 200 ms. Never queue old commands; only the newest one counts.
 

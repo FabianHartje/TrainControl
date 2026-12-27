@@ -14,7 +14,7 @@ Sizes are for the smallest target, 375 x 553 pt (iPhone 8 in Bluefy). Nothing sc
 
 | Zone | Height | While building | While running |
 | --- | --- | --- | --- |
-| Top bar | 44 | Drive button, connection, empty-track basket, battery, settings | Same, without the basket |
+| Top bar | 44 | Drive button, connection, empty-track basket, version number, settings | Same, without the basket |
 | Track | 214 | 8 places on an oval track, in 2 rows of 4 | Same, with the current step ringed |
 | Tray | 84 | Forward, Reverse, Wait, Repeat | Taken over by the two buttons below |
 | Buttons | 160 | Go on the left, Stop on the right | Current step on the left, a taller Stop on the right |
@@ -120,7 +120,7 @@ The design canvas shows every state. Each screen exists because of these require
 | --- | --- |
 | 1 Start | P1 (unchanged) |
 | 2 Driving | D1 with the new Program button, PS1 |
-| 3 Rangiermode | Unchanged, except that the version number makes room for the word |
+| 3 Rangiermode | Unchanged |
 | 4 Empty track | B9, R7 |
 | 5 Dragging a new block | B1, B7 |
 | 6 Program built | B5, B10, B11 |

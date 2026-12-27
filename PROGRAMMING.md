@@ -1,8 +1,8 @@
 # Program view: specification
 
-Status: **proposal, not built yet**. Last updated: 27 December 2026
+Status: built in version 7, not yet tried on the real train. Last updated: 27 December 2026
 
-Children build a small program for the train by dragging picture blocks onto a track. Tapping Go runs the blocks in order on the real train. This document adds to `REQUIREMENTS.md`; everything there still applies unless listed under Changes to the existing requirements.
+Children build a small program for the train by dragging picture blocks onto a track. Tapping Go runs the blocks in order on the real train. This document adds to `REQUIREMENTS.md`; everything there still applies.
 
 - **Users:** children who can't read yet build and run programs. A parent sets the limits.
 - **Success:** a child puts three blocks on the track and runs them without being told how.
@@ -120,7 +120,7 @@ The design canvas shows every state. Each screen exists because of these require
 | --- | --- |
 | 1 Start | P1 (unchanged) |
 | 2 Driving | D1 with the new Program button, PS1 |
-| 3 Rangiermode | Unchanged |
+| 3 Hold and slide | H1 to H5 in `REQUIREMENTS.md` |
 | 4 Empty track | B9, R7 |
 | 5 Dragging a new block | B1, B7 |
 | 6 Program built | B5, B10, B11 |
@@ -134,30 +134,21 @@ The design canvas shows every state. Each screen exists because of these require
 
 ## Acceptance tests
 
-With the simulated hub:
+With the simulated hub, checked by `tests/test_program.py`:
 
-- [ ] Forward 2 bars, Wait 1 bar, Reverse 2 bars sends those directions in that order, and Stop at the end.
-- [ ] Forward followed by Reverse has at least 0.5 seconds of Stop between them.
-- [ ] Stop at any moment, including during a drag, sends Stop next and nothing but Stop afterwards.
-- [ ] With the hare at step 5 and all steps at the maximum, no command has a speed above 76.
-- [ ] Losing the connection in step 2 and reconnecting leaves the train stopped and the program on the track.
-- [ ] Reloading the page brings back the same blocks.
-- [ ] At 375 x 553 nothing scrolls or overlaps in any state.
+- [x] Forward 2 bars, Wait 1 bar, Reverse 2 bars sends those directions in that order, and Stop at the end.
+- [x] Forward followed by Reverse has at least 0.5 seconds of Stop between them.
+- [x] Stop at any moment, including during a drag, sends Stop next and nothing but Stop afterwards.
+- [x] With the hare at step 5 and all steps at the maximum, no command has a speed above 76.
+- [x] Losing the connection in step 2 and reconnecting leaves the train stopped and the program on the track.
+- [x] Reloading the page brings back the same blocks.
+- [x] At 375 x 553 nothing scrolls or overlaps in any state.
 
 With the real train:
 
 - [ ] Hare and snail look clearly different on the track.
 - [ ] A child builds and runs three steps without being told how.
 - [ ] A child finds Stop at once while a program runs.
-
-## Changes to the existing requirements
-
-To be made in `REQUIREMENTS.md` when this proposal is approved:
-
-- **D1:** the driving view keeps its three driving controls and gains one picture button in the top bar that opens programming.
-- **Principle 3:** dragging is allowed in the program view, always with a way to do the same by tapping.
-- **Colour:** amber also marks the Wait block and the current step.
-- **Not in the first version:** "saved routes" becomes "more than one saved program".
 
 ## Open decisions
 

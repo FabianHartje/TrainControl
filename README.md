@@ -13,11 +13,15 @@ A one-screen web app that lets children drive a brick train at low speed. It con
 | Train is | Do this | Result |
 | --- | --- | --- |
 | Stopped | Tap Forward or Reverse | Step 1, keeps driving |
-| Stopped | Hold Forward or Reverse | Rangiermode: creeps until released, then stops |
 | Moving | Tap Forward or Reverse | One step faster or slower |
+| Any | Hold Forward or Reverse | Opens a slider: up is faster forwards, down is slower and then backwards. Letting go stops |
 | Any | Tap Stop | Stops |
 
-Hold the gear for 3 seconds to open the parent settings: speed steps, Rangiermode, motor port, direction and sounds.
+The button at the top left opens the **program view**. Children drag blocks for Forward, Reverse and Wait onto a track, and Go runs them in order. Tap a block on the track to change its time or speed, or to remove it.
+
+![Program view](images/program-view.png)
+
+Hold the gear for 3 seconds to open the parent settings: speed steps, program, Rangiermode, motor port, direction and sounds.
 
 ## Safety
 
@@ -34,11 +38,12 @@ Change `VERSION` near the top of the script in `index.html` with every update. T
     pip install playwright
     playwright install chromium
     python tests/test_app.py
+    python tests/test_program.py
 
 The tests use a simulated hub. They don't replace a test with the real train.
 
 ## More
 
 - `REQUIREMENTS.md`: design language, requirements and Bluetooth commands
-- `PROGRAMMING.md`: proposed view where children program the train with picture blocks
+- `PROGRAMMING.md`: the program view, where children program the train with picture blocks
 - Protocol sources: [brickremote](https://github.com/surak/brickremote) and [StudRailMaster](https://github.com/ru320/StudRailMaster)

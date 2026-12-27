@@ -22,6 +22,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .bar{display:flex;align-items:center;gap:8px}
 #dot{width:16px;height:16px;border-radius:50%;background:var(--go);margin-left:6px}
 #dot.wait{background:var(--amber)}
+#v{font-size:14px;opacity:.75}
 #demo,#rang{font-size:14px;font-weight:600}
 #settings h2{font-size:17px;font-weight:600;margin-top:22px}
 @keyframes creep{50%{opacity:.25}}
@@ -49,6 +50,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .primary:disabled{background:#6B7280}
 .plain{background:none;text-decoration:underline;padding:12px}
 #msg{color:var(--stop);font-weight:600;min-height:1.4em}
+p.ver{font-size:14px;opacity:.75}
 #lost{background:var(--stop);color:#fff}
 
 #settings{overflow:auto;background:var(--cream);touch-action:pan-y}
@@ -75,12 +77,13 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <button id="connect" class="primary">Connect train</button>
   <p id="msg" role="alert"></p>
   <button id="try" class="plain">Try without a train</button>
+  <p class="ver"></p>
 </main>
 
 <main id="drive" class="screen" hidden>
   <div class="bar">
     <span id="dot" role="img" aria-label="Connected"></span><span id="demo" hidden>Demo</span><span id="rang" hidden>Rangiermode</span>
-    <span style="flex:1"></span><span id="batt" hidden><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="1" width="25" height="14" rx="4" fill="none" stroke="#1F2A37" stroke-width="2"/><rect x="27" y="5" width="3" height="6" fill="#1F2A37"/><rect id="lvl" x="4" y="4" width="19" height="8" rx="1.5" fill="#1F2A37"/></svg><span id="pct"></span></span>
+    <span style="flex:1"></span><span id="v"></span><span id="batt" hidden><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="1" width="25" height="14" rx="4" fill="none" stroke="#1F2A37" stroke-width="2"/><rect x="27" y="5" width="3" height="6" fill="#1F2A37"/><rect id="lvl" x="4" y="4" width="19" height="8" rx="1.5" fill="#1F2A37"/></svg><span id="pct"></span></span>
     <button id="gear" aria-label="Parent settings, hold for 3 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="#1F2A37" aria-hidden="true"><circle cx="12" cy="12" r="6" stroke-width="3"/><circle cx="12" cy="12" r="9.5" stroke-width="4" stroke-dasharray="3.73 3.73"/></svg></button>
   </div>
   <button id="fwd" class="big" aria-label="Forward"><svg viewBox="0 0 100 80" aria-hidden="true"><path d="M50 8 92 72H8Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
@@ -106,13 +109,14 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <label class="row"><span>Motor port</span><select id="port"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
   <label class="row"><span>Swap forward and reverse</span><input id="swap" type="checkbox"></label>
   <label class="row"><span>Button sounds</span><input id="sound" type="checkbox"></label>
-  <div class="foot"><button id="done" class="primary">Done</button><button id="reset" class="plain">Reset speeds</button><button id="bye" class="plain">Disconnect train</button></div>
+  <div class="foot"><button id="done" class="primary">Done</button><button id="reset" class="plain">Reset speeds</button><button id="bye" class="plain">Disconnect train</button><p class="ver"></p></div>
 </div></main>
 
 <div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 
 <script>
 'use strict';
+const VERSION = '5 · 27 Dec 2026';   // raise this with every update
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
 const REPEAT_MS = 200, PAUSE_MS = 500, IDLE_MS = 5 * 60e3, WRITE_TIMEOUT_MS = 2000;
@@ -359,6 +363,8 @@ addEventListener('pagehide', () => setPos(0));
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 
+document.querySelectorAll('.ver').forEach(e => e.textContent = 'Version ' + VERSION);
+$('v').textContent = 'v' + VERSION.split(' ')[0];
 if (!navigator.bluetooth) {
   $('connect').disabled = true;
   $('hint').textContent = 'This browser can’t use Bluetooth. On an iPhone, open this page in Bluefy. On Android or a computer, use Chrome.';

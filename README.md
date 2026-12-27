@@ -40,4 +40,5 @@ The tests use a simulated hub. They don't replace a test with the real train.
 ## More
 
 - `REQUIREMENTS.md`: design language, requirements and Bluetooth commands
+- `PROGRAMMING.md`: proposed view where children program the train with picture blocks
 - Protocol sources: [brickremote](https://github.com/surak/brickremote) and [StudRailMaster](https://github.com/ru320/StudRailMaster)

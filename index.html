@@ -22,13 +22,16 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .bar{display:flex;align-items:center;gap:8px}
 #dot{width:16px;height:16px;border-radius:50%;background:var(--go);margin-left:6px}
 #dot.wait{background:var(--amber)}
-#demo{font-size:14px;font-weight:600}
+#demo,#rang{font-size:14px;font-weight:600}
+#settings h2{font-size:17px;font-weight:600;margin-top:22px}
+@keyframes creep{50%{opacity:.25}}
+.creep .dots i.on{animation:creep .6s infinite}
 #batt{display:flex;align-items:center;gap:4px;font-size:14px;padding:4px 8px;border-radius:10px}
 #batt.low{background:var(--amber)}
 #gear{width:44px;height:44px;background:none;border-radius:50%;padding:9px;position:relative}
 #gear::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--ink);opacity:0;transform:scale(.6)}
 #gear.hold::after{opacity:1;transform:scale(1);transition:transform 3s linear,opacity .2s}
-.big{border-radius:28px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;color:#fff;transition:transform .1s;width:100%}
+.big{touch-action:none;border-radius:28px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;color:#fff;transition:transform .1s;width:100%}
 .big.press{transform:scale(.96)}
 #fwd{background:var(--go)} #rev{background:var(--rev)}
 .big svg{height:46%;width:auto;display:block}
@@ -53,13 +56,14 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #settings h1{font-size:22px;font-weight:600;margin:8px 0}
 .row{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid #1F2A3726}
 .row>span:first-child{flex:1}
-.row output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.row output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
 .row button{width:44px;height:44px;border-radius:14px;background:#fff;border:2px solid var(--ink);font-size:22px;line-height:1}
 .row button:disabled{opacity:.3}
 .row select{height:44px;border-radius:14px;border:2px solid var(--ink);background:#fff;padding:0 12px}
 .row input{width:28px;height:28px;accent-color:var(--go)}
 .foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 0}
 @media (prefers-reduced-motion:reduce){.big{transition:none}}
+@media (prefers-reduced-motion:reduce){.creep .dots i.on{animation:none;opacity:.6}}
 </style>
 </head>
 <body>
@@ -75,7 +79,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 <main id="drive" class="screen" hidden>
   <div class="bar">
-    <span id="dot" role="img" aria-label="Connected"></span><span id="demo" hidden>Demo</span>
+    <span id="dot" role="img" aria-label="Connected"></span><span id="demo" hidden>Demo</span><span id="rang" hidden>Rangiermode</span>
     <span style="flex:1"></span><span id="batt" hidden><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="1" width="25" height="14" rx="4" fill="none" stroke="#1F2A37" stroke-width="2"/><rect x="27" y="5" width="3" height="6" fill="#1F2A37"/><rect id="lvl" x="4" y="4" width="19" height="8" rx="1.5" fill="#1F2A37"/></svg><span id="pct"></span></span>
     <button id="gear" aria-label="Parent settings, hold for 3 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="#1F2A37" aria-hidden="true"><circle cx="12" cy="12" r="6" stroke-width="3"/><circle cx="12" cy="12" r="9.5" stroke-width="4" stroke-dasharray="3.73 3.73"/></svg></button>
   </div>
@@ -95,6 +99,10 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 <main id="settings" class="screen" hidden><div>
   <h1>Parent settings</h1>
   <div id="steps"></div>
+  <h2>Rangiermode</h2>
+  <p>From standstill, hold Forward or Reverse to creep. Let go to stop.</p>
+  <div id="creep"></div>
+  <h2>Train</h2>
   <label class="row"><span>Motor port</span><select id="port"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
   <label class="row"><span>Swap forward and reverse</span><input id="swap" type="checkbox"></label>
   <label class="row"><span>Button sounds</span><input id="sound" type="checkbox"></label>
@@ -108,17 +116,20 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
 const REPEAT_MS = 200, PAUSE_MS = 500, IDLE_MS = 5 * 60e3, WRITE_TIMEOUT_MS = 2000;
-const DEFAULTS = {steps: [1, 8, 15, 23, 30], port: 'A', swap: false, sound: false};
+const DEFAULTS = {steps: [1, 8, 15, 23, 30], port: 'A', swap: false, sound: false, power: 1, push: 60, gap: 240};
+const TAP_MS = 350;           // a shorter press is a tap, a longer one is Rangiermode
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
+const within = (v, lo, hi, d) => Number.isInteger(v) && v >= lo && v <= hi ? v : d;
 let cfg = {...DEFAULTS, steps: [...DEFAULTS.steps]};
 try {
   const s = JSON.parse(localStorage.getItem('train-remote'));
   if (s && Array.isArray(s.steps) && s.steps.length === 5 &&
       s.steps.every((v, i, a) => Number.isInteger(v) && v >= 1 && v <= 30 && (!i || v >= a[i - 1])))
-    cfg = {steps: s.steps, port: 'ABCD'.includes(s.port) && s.port ? s.port : 'A', swap: !!s.swap, sound: !!s.sound};
+    cfg = {steps: s.steps, port: 'ABCD'.includes(s.port) && s.port ? s.port : 'A', swap: !!s.swap, sound: !!s.sound,
+      power: within(s.power, 1, 30, 1), push: within(s.push, 20, 200, 60), gap: within(s.gap, 60, 600, 240)};
 } catch {}
 const save = () => { try { localStorage.setItem('train-remote', JSON.stringify(cfg)); } catch {} };
 
@@ -126,7 +137,7 @@ const save = () => { try { localStorage.setItem('train-remote', JSON.stringify(c
 function frame(pos) {
   const b = [0x5A, 0x6B, 2, 0, 5, 0, 0, 0, 0, 1];
   if (pos) {
-    const speed = Math.min(MAX_BYTE, Math.max(1, Math.round(cfg.steps[Math.abs(pos) - 1] * 2.55)));
+    const speed = Math.min(MAX_BYTE, Math.max(1, Math.round((Math.abs(pos) === .5 ? cfg.power : cfg.steps[Math.abs(pos) - 1]) * 2.55)));
     const forward = (pos > 0) !== cfg.swap, p = 'ABCD'.indexOf(cfg.port);
     const at = p < 2 ? 5 : 7;
     b[at] = (forward ? 1 : 2) << (p % 2 ? 2 : 0);
@@ -137,7 +148,7 @@ function frame(pos) {
 }
 
 // ---------- state ----------
-let pos = 0;             // what we want: -5..5
+let pos = 0;             // what we want: -5..5, or .5 / -.5 for Rangiermode
 let pauseUntil = 0;      // no direction accepted before this time
 let lastTap = Date.now();
 let link = null;         // {device, write, demo, closing}
@@ -148,19 +159,43 @@ function show(id) { for (const s of ['home', 'drive', 'lost', 'settings']) $(s).
 function paint(p) {
   document.querySelectorAll('#fwd i').forEach((d, i) => d.classList.toggle('on', i < p));
   document.querySelectorAll('#rev i').forEach((d, i) => d.classList.toggle('on', i < -p));
-  const t = p ? `${p > 0 ? 'Forward' : 'Reverse'}, step ${Math.abs(p)}` : 'Stopped';
+  const creep = Math.abs(p) === .5;
+  $('rang').hidden = !creep;
+  $('fwd').classList.toggle('creep', p === .5); $('rev').classList.toggle('creep', p === -.5);
+  const t = creep ? `Rangiermode, ${p > 0 ? 'forward' : 'reverse'}` : p ? `${p > 0 ? 'Forward' : 'Reverse'}, step ${Math.abs(p)}` : 'Stopped';
   if ($('live').textContent !== t) $('live').textContent = t;
 }
 function setPos(p) {
   if (p === 0 && pos !== 0) pauseUntil = Date.now() + PAUSE_MS;
+  if (p === 0) letGo();
   pos = p;
   wake();
 }
 function step(d) {
   lastTap = Date.now();
-  if (!link || Date.now() < pauseUntil) return;
+  if (!link || Date.now() < pauseUntil || Math.abs(pos) === .5) return;
   setPos(Math.max(-5, Math.min(5, pos + d)));
   feedback(520 + 40 * Math.abs(pos), .05, 15);
+}
+// Held from standstill: Rangiermode until released. Released quickly: a normal tap, so step 1.
+let held = null;
+function letGo() { if (held) clearTimeout(held.timer); held = null; }
+function down(d) {
+  if (held) return;
+  if (!link || pos !== 0) return step(d);
+  lastTap = Date.now();
+  const h = held = {d, at: Date.now(), waited: Date.now() < pauseUntil};
+  h.timer = setTimeout(() => { if (held === h && link && !link.lost && pos === 0) { setPos(d / 2); feedback(440, .05, 15); } },
+    Math.max(0, pauseUntil - Date.now()));
+}
+function up(d) {
+  const h = held;
+  if (!h || h.d !== d) return;
+  letGo(); lastTap = Date.now();
+  if (Date.now() - h.at < TAP_MS) {
+    if (h.waited || (pos !== 0 && pos !== d / 2)) { if (pos === d / 2) setPos(0); return; }
+    setPos(d); feedback(560, .05, 15);
+  } else if (pos === d / 2) setPos(0);
 }
 function halt() { lastTap = Date.now(); setPos(0); feedback(180, .18, 80); }
 
@@ -209,9 +244,16 @@ async function loop(l) {
       if (++fails >= 3 || (l.device && !l.device.gatt.connected)) return lost(l);
       await sleep(60); continue;
     }
-    if (p === pos) { await Promise.race([sleep(REPEAT_MS), new Promise(r => wake = r)]); }
+    if (p !== pos) continue;
+    if (Math.abs(p) !== .5) { await rest(REPEAT_MS); continue; }
+    // Rangiermode: a short push, then a pause. Letting go ends the wait at once.
+    await rest(cfg.push);
+    if (p !== pos || link !== l || l.closing) continue;
+    try { await send(l, 0); } catch { continue; }       // the next round retries and counts failures
+    if (p === pos) await rest(cfg.gap);
   }
 }
+const rest = ms => Promise.race([sleep(ms), new Promise(r => wake = r)]);
 async function lost(l) {
   if (link !== l || l.closing || l.lost) return;
   l.lost = true; pos = 0; paint(0); show('lost');
@@ -263,13 +305,18 @@ function battery(v) {
 async function keepAwake() { try { screenLock = await navigator.wakeLock.request('screen'); } catch {} }
 
 // ---------- controls ----------
-function press(id, act) {
+function press(id, onDown, onUp, act) {
   const b = $(id); let at = -1e9;
-  b.addEventListener('pointerdown', e => { if (e.button) return; at = performance.now(); b.classList.add('press'); act(); });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('press'));
-  b.addEventListener('click', () => { if (performance.now() - at > 1500) act(); });   // keyboard and screen readers
+  const end = () => { b.classList.remove('press'); if (onUp) onUp(); };
+  b.addEventListener('pointerdown', e => { if (e.button) return; at = performance.now(); b.classList.add('press'); onDown(); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'])
+    b.addEventListener(t, () => { if (b.classList.contains('press')) { at = performance.now(); end(); } });
+  b.addEventListener('click', () => { if (performance.now() - at > 1000) act(); });   // keyboard and screen readers
 }
-press('fwd', () => step(1)); press('rev', () => step(-1)); press('stop', halt);
+press('fwd', () => down(1), () => up(1), () => step(1));
+press('rev', () => down(-1), () => up(-1), () => step(-1));
+press('stop', halt, null, halt);
+addEventListener('blur', () => { if (held) setPos(0); });
 $('connect').onclick = connect;
 $('try').onclick = () => start({demo: true, write: () => sleep(20)});
 $('giveup').onclick = bye; $('bye').onclick = bye;
@@ -283,23 +330,28 @@ $('gear').addEventListener('pointerdown', beginHold);
 $('gear').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) beginHold(); });
 for (const t of ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur']) $('gear').addEventListener(t, cancelHold);
 
+function stepper(label, value, unit, lo, hi, by, set) {
+  const row = document.createElement('div'); row.className = 'row';
+  const mk = (t, d, off) => { const b = document.createElement('button'); b.textContent = t; b.disabled = off;
+    b.setAttribute('aria-label', `${label}, ${d > 0 ? 'more' : 'less'}`);
+    b.onclick = () => { set(value + d); save(); drawSettings(); }; return b; };
+  const name = document.createElement('span'); name.textContent = label;
+  const out = document.createElement('output'); out.textContent = value + unit;
+  row.append(name, mk('−', -by, value <= lo), out, mk('+', by, value >= hi)); return row;
+}
 function drawSettings() {
-  $('steps').replaceChildren(...cfg.steps.map((v, i) => {
-    const row = document.createElement('div'); row.className = 'row';
-    const lo = i ? cfg.steps[i - 1] : 1, hi = i < 4 ? cfg.steps[i + 1] : 30;
-    const mk = (t, d, off) => { const b = document.createElement('button'); b.textContent = t; b.disabled = off;
-      b.setAttribute('aria-label', `Step ${i + 1} ${d > 0 ? 'faster' : 'slower'}`);
-      b.onclick = () => { cfg.steps[i] += d; save(); drawSettings(); }; return b; };
-    const name = document.createElement('span'); name.textContent = `Speed step ${i + 1}`;
-    const out = document.createElement('output'); out.textContent = v + '%';
-    row.append(name, mk('−', -1, v <= lo), out, mk('+', 1, v >= hi)); return row;
-  }));
+  $('steps').replaceChildren(...cfg.steps.map((v, i) => stepper(`Speed step ${i + 1}`, v, '%',
+    i ? cfg.steps[i - 1] : 1, i < 4 ? cfg.steps[i + 1] : 30, 1, n => cfg.steps[i] = n)));
+  $('creep').replaceChildren(
+    stepper('Push power', cfg.power, '%', 1, 30, 1, v => cfg.power = v),
+    stepper('Push length', cfg.push, ' ms', 20, 200, 10, v => cfg.push = v),
+    stepper('Pause', cfg.gap, ' ms', 60, 600, 20, v => cfg.gap = v));
   $('port').value = cfg.port; $('swap').checked = cfg.swap; $('sound').checked = cfg.sound;
 }
 $('port').onchange = e => { cfg.port = e.target.value; save(); };
 $('swap').onchange = e => { cfg.swap = e.target.checked; save(); };
 $('sound').onchange = e => { cfg.sound = e.target.checked; save(); };
-$('reset').onclick = () => { cfg.steps = [...DEFAULTS.steps]; save(); drawSettings(); };
+$('reset').onclick = () => { cfg.steps = [...DEFAULTS.steps]; cfg.power = DEFAULTS.power; cfg.push = DEFAULTS.push; cfg.gap = DEFAULTS.gap; save(); drawSettings(); };
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPos(0); else if (link) keepAwake(); });
 addEventListener('pagehide', () => setPos(0));

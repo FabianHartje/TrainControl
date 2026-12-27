@@ -1,13 +1,13 @@
 # TrainControl
 
-A single-file web app (`index.html`) that lets children drive a brick train slowly over Bluetooth. No build step and no dependencies. See `README.md` for use and `REQUIREMENTS.md` for the design language, requirements and Bluetooth commands.
+A single-file web app (`index.html`) that lets children drive a brick train slowly over Bluetooth. No build step and no dependencies. See `README.md` for use and `REQUIREMENTS.md` for the design language, requirements and Bluetooth commands, and `PROGRAMMING.md` for the program view.
 
 ## Rules
 
 - Never send more than 76 of 255 (30%) to the motor. `MAX_BYTE` enforces this just before each command is sent.
 - Stop always wins: it is sent ahead of everything else and must work from every state.
 - Raise `VERSION` in `index.html` with every change, and tell the user which number to look for.
-- Run `python tests/test_app.py` before every push. Every line must say PASS.
+- Run `python tests/test_app.py` and `python tests/test_program.py` before every push. Every line must say PASS.
 - Keep everything in one file. It must fit an iPhone 8 screen inside Bluefy (about 375 x 553 pt) without scrolling.
 - The repository is public. Don't add personal details.
 
@@ -27,8 +27,9 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 
 ## Status
 
-- Version 6 is on `main`. It removed the battery display.
-- Rangiermode: hold Forward or Reverse from standstill to creep. It pulses the motor, 150 ms on and 50 ms off by default. Let go to stop.
+- Version 7 adds the program view and the hold slider. Neither has been tried on the real train yet.
+- The step runner only picks the wanted position. The one send loop stays the only place that writes to the hub.
+- Hold Forward or Reverse for a slider; letting go stops. Its slowest position is Rangiermode, which the snail in a program also uses. It pulses the motor, 150 ms on and 50 ms off by default.
 
 ## Next steps
 

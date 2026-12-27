@@ -116,7 +116,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
 const REPEAT_MS = 200, PAUSE_MS = 500, IDLE_MS = 5 * 60e3, WRITE_TIMEOUT_MS = 2000;
-const DEFAULTS = {steps: [1, 8, 15, 23, 30], port: 'A', swap: false, sound: false, power: 1, push: 60, gap: 240};
+const DEFAULTS = {steps: [1, 8, 15, 23, 30], port: 'A', swap: false, sound: false, power: 1, push: 150, gap: 50};
 const TAP_MS = 350;           // a shorter press is a tap, a longer one is Rangiermode
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -129,7 +129,8 @@ try {
   if (s && Array.isArray(s.steps) && s.steps.length === 5 &&
       s.steps.every((v, i, a) => Number.isInteger(v) && v >= 1 && v <= 30 && (!i || v >= a[i - 1])))
     cfg = {steps: s.steps, port: 'ABCD'.includes(s.port) && s.port ? s.port : 'A', swap: !!s.swap, sound: !!s.sound,
-      power: within(s.power, 1, 30, 1), push: within(s.push, 20, 200, 60), gap: within(s.gap, 60, 600, 240)};
+      power: within(s.power, 1, 30, 1), push: within(s.push, 20, 400, 150), gap: within(s.gap, 20, 600, 50)};
+  if (cfg.push === 60 && cfg.gap === 240) { cfg.push = DEFAULTS.push; cfg.gap = DEFAULTS.gap; }   // untouched first-version values
 } catch {}
 const save = () => { try { localStorage.setItem('train-remote', JSON.stringify(cfg)); } catch {} };
 
@@ -344,8 +345,8 @@ function drawSettings() {
     i ? cfg.steps[i - 1] : 1, i < 4 ? cfg.steps[i + 1] : 30, 1, n => cfg.steps[i] = n)));
   $('creep').replaceChildren(
     stepper('Push power', cfg.power, '%', 1, 30, 1, v => cfg.power = v),
-    stepper('Push length', cfg.push, ' ms', 20, 200, 10, v => cfg.push = v),
-    stepper('Pause', cfg.gap, ' ms', 60, 600, 20, v => cfg.gap = v));
+    stepper('Push length', cfg.push, ' ms', 20, 400, 10, v => cfg.push = v),
+    stepper('Pause', cfg.gap, ' ms', 20, 600, 10, v => cfg.gap = v));
   $('port').value = cfg.port; $('swap').checked = cfg.swap; $('sound').checked = cfg.sound;
 }
 $('port').onchange = e => { cfg.port = e.target.value; save(); };

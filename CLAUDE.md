@@ -14,7 +14,7 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 ## Hub facts
 
 - The hub is named `JG_JMC-7034`, normally used with the XP Block app. The motor is on port A.
-- Service `FFF0`, commands to `FFF2` with response, battery notifications on `FFF1`.
+- Service `FFF0`, commands to `FFF2` with response, battery notifications on `FFF1`. The app doesn't use them, because the reported percentage never changed on the real hub.
 - The hub ignores drive commands until it has received a Stop after being switched on.
 - According to other projects it has no safety timeout: the motor can keep running if the connection drops.
 - It switches itself off after about 10 minutes without commands.
@@ -27,7 +27,7 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 
 ## Status
 
-- Version 5 is on `main`.
+- Version 6 is on `main`. It removed the battery display.
 - Rangiermode: hold Forward or Reverse from standstill to creep. It pulses the motor, 150 ms on and 50 ms off by default. Let go to stop.
 
 ## Next steps

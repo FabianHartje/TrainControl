@@ -20,13 +20,13 @@ A one-screen web app that lets children drive a brick train at low speed. It wor
 | Any | Hold Forward or Reverse | Opens a slider: up is faster forwards, down is slower and then backwards. Letting go stops |
 | Any | Tap Stop | Stops |
 
-To drive with buttons only, open the parent settings and set **Drive with** to **Buttons**. Holding then does nothing extra: each press is one step, and the train keeps driving after you let go. Set it back to **Slider** to use the slider again.
+The second button at the top left switches between slider and buttons. Its picture shows what a tap changes to. With buttons, holding does nothing extra: each press is one step, and the train keeps driving after you let go.
 
 The button at the top left opens the **program view**. Children drag blocks for Forward, Reverse and Wait onto a track, and Go runs them in order. Tap a block on the track to change its time or speed, or to remove it.
 
 ![Program view](images/program-view.png)
 
-Hold the gear for 3 seconds to open the parent settings: slider or buttons, speed steps, program, Rangiermode, motor port, direction and sounds. Each kind of hub keeps its own speeds, port and direction. If the lamp stays amber with a LEGO hub, check that the motor is plugged into the chosen port.
+Hold the gear for 3 seconds to open the parent settings: speed steps, program, Rangiermode, motor port, direction and sounds. Each kind of hub keeps its own speeds, port and direction. If the lamp stays amber with a LEGO hub, check that the motor is plugged into the chosen port.
 
 ## Safety
 

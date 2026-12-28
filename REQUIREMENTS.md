@@ -24,7 +24,7 @@ A child who can’t read should be able to drive the train, and stop it, without
 
 ![Kids' view](images/driving-screen.png)
 
-Program button, connection, version, settings\
+Program button, slider or buttons, connection, version, settings\
 Settings open after a 3-second hold\
 Forward, shown at step 3 of 5\
 Each tap fills one more dot\
@@ -94,7 +94,7 @@ Holding Forward or Reverse opens a slider next to the finger. Sliding up drives 
 
 ### Slider or buttons
 
-A parent chooses how the train is driven, with “Drive with” at the top of the settings.
+A picture button in the driving screen’s top bar switches between two ways to drive. Like the program button, it shows what a tap changes to: two stacked blocks for buttons, a track with a knob for the slider.
 
 - **Slider**, the default: taps and the hold slider, as described above.
 - **Buttons:** every press of Forward or Reverse is one step at once, however long it lasts. The slider never opens, and the train keeps driving after the finger lifts. Rangiermode is then only used by the snail in a program.
@@ -114,7 +114,7 @@ Rangiermode is the slowest position on the slider. The motor gets short pushes a
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| D1 | The driving view has exactly three driving controls: Forward, Stop and Reverse. One picture button in the top bar opens the program view. | Must |
+| D1 | The driving view has exactly three driving controls: Forward, Stop and Reverse. Two picture buttons in the top bar open the program view and switch between slider and buttons. | Must |
 | D2 | Taps follow the table in Controls and behaviour. | Must |
 | D3 | No setting, tap or error can send a speed above 30% (76 of 255) on a JG_JMC hub, or above 50% on a LEGO hub. The limit is checked again just before each command is sent. | Must |
 | D4 | The dots show the current step within 100 ms of the hub accepting it. | Must |
@@ -124,9 +124,10 @@ Rangiermode is the slowest position on the slider. The motor gets short pushes a
 | H3 | Sliding past the middle reverses, with 0.5 seconds of Stop first. | Must |
 | H4 | Letting go stops the train. So does losing the touch, the connection or the screen. | Must |
 | H5 | Stop ends the slider, even with the finger still down. | Must |
-| C1 | A parent can switch between Slider and Buttons. Slider is the default. | Must |
+| C1 | A child can switch between Slider and Buttons with one tap on the driving screen. Slider is the default. | Must |
 | C2 | With Buttons, a press of any length is one step, sent at once, and the slider never opens. | Must |
 | C3 | The choice is kept on the phone and is the same for both kinds of hub. | Must |
+| C4 | Switching keeps a driving train at its speed. If the slider is still held, the train stops. | Must |
 
 ### Safety
 

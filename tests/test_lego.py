@@ -34,22 +34,26 @@ async def main():
             await pg.goto(APP); return pg, errs
         pg, errs = await fresh(FAKE)
         js, wait = pg.evaluate, pg.wait_for_timeout
-        async def connect(): await pg.tap('#connect'); await pg.wait_for_selector('#drive:not([hidden])')
+        async def connect(): await pg.tap('#lego'); await pg.wait_for_selector('#drive:not([hidden])')
         last = lambda: js('log.at(-1)[1]')
         dots = lambda: js("[document.querySelectorAll('#fwd .on').length,document.querySelectorAll('#rev .on').length]")
         amber = lambda: js("dot.classList.contains('wait')")
         await connect()
         f = await js('asked.filters')
-        ok('picker offers both hubs', f == [{'namePrefix': 'JG_JMC'}, {'services': ['00001623-1212-efde-1623-785feabcd123']}], f)
+        ok('asks for LEGO hubs only', f == [{'services': ['00001623-1212-efde-1623-785feabcd123']}], f)
         ok('first command is Stop', (await js('log[0][1]')) == cmd(0, 0))
+        n = await js('log.length'); await pg.tap('#fwd'); await wait(700); x = await js(f'log.slice({n})'); x = x[next(i for i, e in enumerate(x) if e[1][7]):]
+        push = [e for e in x if e[1][7] == 30]; ok('starts with one short push', x[0][1] == cmd(0, 30) and len(push) == 1 and 230 < x[1][0] - x[0][0] < 400 and all(e[1] == cmd(0, 18) for e in x[1:]), [e[1][7] for e in x])
+        await js('halt()'); await wait(700); await pg.tap('#fwd'); await wait(60); t = await js('(halt(),now())'); await wait(120)
+        x = await js(f'log.filter(e=>e[0]>={t}-1)'); ok('Stop cuts the starting push short', x[0][1] == cmd(0, 0) and x[0][0] - t < 60); await wait(600)
         steps = [18, 21, 24, 27, 30]
         for i, v in enumerate(steps + [30]):
-            await pg.tap('#fwd'); await wait(150); ok(f'forward {i + 1}', await last() == cmd(0, v) and await dots() == [min(i + 1, 5), 0], await last())
+            await pg.tap('#fwd'); await wait(450 if i == 0 else 150); ok(f'forward {i + 1}', await last() == cmd(0, v) and await dots() == [min(i + 1, 5), 0], await last())
         ok('lamp is green', not await amber())
         await pg.tap('#stop'); await wait(120); ok('Stop', await last() == cmd(0, 0) and await dots() == [0, 0])
         await wait(500)
         for i, v in enumerate(steps):
-            await pg.tap('#rev'); await wait(150); ok(f'reverse {i + 1}', await last() == cmd(0, -v), await last())
+            await pg.tap('#rev'); await wait(450 if i == 0 else 150); ok(f'reverse {i + 1}', await last() == cmd(0, -v), await last())
         # Stop does not wait for a missing report
         await js('mute=true'); await wait(260); t = await js("(halt(),now())"); await wait(100)
         x = await js(f'log.find(e=>e[0]>={t}-1)'); ok('Stop goes out while a report is missing', x and x[1] == cmd(0, 0) and x[0] - t < 60, x and x[0] - t)
@@ -57,14 +61,14 @@ async def main():
         # hold: Rangiermode pulses, release stops
         q = await pg.locator('#fwd').bounding_box(); await pg.mouse.move(q['x'] + 100, q['y'] + 60)
         n = await js('log.length'); await pg.mouse.down(); await wait(1500)
-        ok('hold pulses', {e[1][7] for e in await js(f'log.slice({n})')} == {0, 18} and await pg.is_visible('#rang'))
+        ok('hold pulses', {e[1][7] for e in await js(f'log.slice({n})')} == {0, 18, 30} and await pg.is_visible('#rang'))
         await pg.mouse.up(); await wait(150); ok('release stops', await last() == cmd(0, 0))
         # program
         await wait(500); await js("cfg.bar=1;steps=[{id:91,kind:'f',bars:1,slow:false},{id:92,kind:'r',bars:1,slow:false}];setView('prog');draw()")
         n = await js('log.length'); await pg.tap('#go'); await wait(3400); seen = []
         for _, d in await js(f'log.slice({n})'):
             if not seen or seen[-1] != signed(d[7]): seen.append(signed(d[7]))
-        ok('program runs', [v for i, v in enumerate(seen) if i or v] == [18, 0, -18, 0], seen); await js("setView('drive')")
+        ok('program runs', [v for i, v in enumerate(seen) if i or v] == [30, 18, 0, -30, -18, 0], seen); await js("setView('drive')")
         # a silent hub and a lost connection
         await pg.tap('#fwd'); await wait(200); await js('mute=true'); await wait(2600); ok('silent hub shows the red screen', await pg.is_visible('#lost'))
         await wait(4500); ok('red until the hub confirms Stop', await pg.is_visible('#lost'))

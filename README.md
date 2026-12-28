@@ -11,7 +11,7 @@ A one-screen web app that lets children drive a brick train at low speed. It wor
 
 1. Host `index.html` on an https address, for example with GitHub Pages.
 2. Open the page in **Bluefy** on an iPhone, or in **Chrome** on Android or a computer. Safari and Chrome on an iPhone can't use Bluetooth.
-3. Close the XP Block or LEGO app, switch the hub on and tap **Connect train**. With a LEGO hub, leave the LEGO remote off.
+3. Close the XP Block or LEGO app, switch the hub on and tap **Connect XP Block train** or **Connect LEGO train**. With a LEGO hub, leave the LEGO remote off.
 
 | Train is | Do this | Result |
 | --- | --- | --- |

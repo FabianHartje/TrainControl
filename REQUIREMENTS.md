@@ -137,7 +137,7 @@ S2 can’t be guaranteed: the phone may cut the app off before Stop is sent. A p
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| P1 | A parent connects with one button. Only devices whose name starts with `JG_JMC` and LEGO Powered Up devices are listed. The app recognises the kind of hub by itself. | Must |
+| P1 | A parent connects with one button for each kind of hub. The first lists only devices whose name starts with `JG_JMC`, the second only LEGO Powered Up devices. | Must |
 | P2 | Settings open only after holding the gear icon for 3 seconds. | Must |
 | P3 | A parent can change the speed of each step between 1% and 30%. A step can’t be slower than the one before it. | Must |
 | P4 | A parent can swap forward and reverse, in case the motor is mounted backwards. | Must |
@@ -209,7 +209,9 @@ Sources: [brickremote](https://github.com/surak/brickremote) and [StudRailMaster
 | --- | --- | --- | --- | --- | --- | --- |
 | Power | 18% | 21% | 24% | 27% | 30% | 18%, 150 ms on, 50 ms off |
 
-These speeds are guesses, not measurements. Set the final ones on the track. It is unknown whether the motor stops when the connection drops, so the red screen treats it as still running.
+From standstill the motor first gets 250 ms at 30%, because a standing train needs more power than a rolling one. Stop ends that push at once.
+
+These speeds are guesses, not measurements. One [builder's report](https://www.eurobricks.com/forum/forums/topic/185530-slowing-down-train-motors/) says the motor turns from about 20% without a load but needs at least 40% to start a loaded train. If that holds here, the 30% limit is too low for this hub. Set the final ones on the track. It is unknown whether the motor stops when the connection drops, so the red screen treats it as still running.
 
 Sources: [LEGO Wireless Protocol](https://lego.github.io/lego-ble-wireless-protocol-docs/) and [node-poweredup](https://github.com/nathankellenicki/node-poweredup).
 

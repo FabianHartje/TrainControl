@@ -136,7 +136,8 @@ p.ver{font-size:14px;opacity:.75}
   <svg viewBox="0 0 120 90" aria-hidden="true"><g fill="#1F2A37"><rect x="66" y="12" width="40" height="50" rx="6"/><rect x="14" y="32" width="60" height="30" rx="8"/><rect x="24" y="14" width="13" height="24" rx="3"/><circle cx="30" cy="70" r="12"/><circle cx="60" cy="70" r="12"/><circle cx="90" cy="70" r="12"/></g><rect x="76" y="21" width="20" height="17" rx="3" fill="#FFF6E5"/></svg>
   <h1>Train remote</h1>
   <p id="hint">Switch the train on, then connect.</p>
-  <button id="connect" class="primary">Connect train</button>
+  <button id="connect" class="primary">Connect XP Block train</button>
+  <button id="lego" class="primary">Connect LEGO train</button>
   <p id="msg" role="alert"></p>
   <button id="try" class="plain">Try without a train</button>
   <p class="ver"></p>
@@ -203,11 +204,12 @@ p.ver{font-size:14px;opacity:.75}
 
 <script>
 'use strict';
-const VERSION = '8 · 28 Dec 2026';   // raise this with every update
+const VERSION = '9 · 28 Dec 2026';   // raise this with every update
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const LEGO_SERVICE = '00001623-1212-efde-1623-785feabcd123', LEGO_CHAR = '00001624-1212-efde-1623-785feabcd123';
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
 const MAX_PERCENT = 30;       // the same limit for the LEGO hub, which takes percent
+const START_MS = 250;         // a LEGO train starts with a push at MAX_PERCENT this long, then drops to its step
 const REPEAT_MS = 200, PAUSE_MS = 500, IDLE_MS = 5 * 60e3, WRITE_TIMEOUT_MS = 2000, ACK_MS = 500;
 // Each kind of hub keeps its own speeds, port and direction. The LEGO motor needs more power before it moves.
 const TUNING = {
@@ -244,10 +246,10 @@ const save = () => { stash(); try { localStorage.setItem('train-remote', JSON.st
 
 // ---------- commands ----------
 const percent = pos => Math.abs(pos) === .5 ? cfg.power : cfg.steps[Math.abs(pos) - 1];
-const frame = pos => hub === 'lego' ? legoFrame(pos) : jmcFrame(pos);
+const frame = (pos, starting) => hub === 'lego' ? legoFrame(pos, starting) : jmcFrame(pos);
 // Port output command, run at once and report back, set motor power. Power is a signed percentage and 0 lets the motor roll out.
-function legoFrame(pos) {
-  const power = pos ? Math.min(MAX_PERCENT, Math.max(1, percent(pos))) : 0;
+function legoFrame(pos, starting) {
+  const power = pos ? Math.min(MAX_PERCENT, starting ? MAX_PERCENT : Math.max(1, percent(pos))) : 0;
   const forward = (pos > 0) !== cfg.swap;
   return Uint8Array.from([8, 0, 0x81, PORTS.lego.indexOf(cfg.port), 0x11, 0x51, 0, (forward ? power : -power) & 255]);
 }
@@ -380,11 +382,7 @@ function feedback(hz, secs, ms) {
 // ---------- Bluetooth ----------
 async function open(l) {
   const gatt = await l.device.gatt.connect();
-  if (l.kind !== 'lego') {
-    try { await openJmc(l, gatt); l.kind = 'jmc'; }
-    catch (e) { if (l.kind || !gatt.connected) throw e; }
-  }
-  if (l.kind !== 'jmc') { await openLego(l, gatt); l.kind = 'lego'; }
+  await (l.kind === 'lego' ? openLego : openJmc)(l, gatt);
   useHub(l.kind);
   pos = 0;
   for (let tries = l.kind === 'lego' ? 6 : 1; ;) {   // a LEGO hub may need a moment before it reports
@@ -423,17 +421,17 @@ async function openLego(l, gatt) {
   };
 }
 const unsure = l => l.kind === 'lego' && l.heard !== cfg.port;
-function send(l, p) {
-  return Promise.race([l.write(frame(p)),
+function send(l, p, starting) {
+  return Promise.race([l.write(frame(p, starting)),
     sleep(WRITE_TIMEOUT_MS).then(() => { throw new Error('timeout'); })]);
 }
 // One loop owns all writes and always sends the newest position, so nothing queues up.
 async function loop(l) {
-  let fails = 0;
+  let fails = 0, before = 0;             // before: the last position the hub accepted
   while (link === l && !l.closing) {
     if ((pos || run) && Date.now() - lastTap > IDLE_MS) setPos(0);
-    const p = pos;
-    try { await send(l, p); fails = 0; if (link === l) { paint(p); accepted(p); $('dot').classList.toggle('wait', unsure(l)); } }
+    const p = pos, starting = hub === 'lego' && p !== 0 && before === 0;
+    try { await send(l, p, starting); fails = 0; before = p; if (link === l) { paint(p); accepted(p); $('dot').classList.toggle('wait', unsure(l)); } }
     catch {
       $('dot').classList.add('wait');
       if (link !== l || l.closing) return;
@@ -441,6 +439,7 @@ async function loop(l) {
       await sleep(60); continue;
     }
     if (p !== pos) continue;
+    if (starting) { await rest(START_MS); continue; }
     if (Math.abs(p) !== .5) { await rest(REPEAT_MS); continue; }
     // Rangiermode: a short push, then a pause. Letting go ends the wait at once.
     await rest(cfg.push);
@@ -462,21 +461,26 @@ async function lost(l) {
     } catch { try { l.device.gatt.disconnect(); } catch {} await sleep(800); }
   }
 }
-async function connect() {
+// One button for each kind of hub. A single picker with both filters is not safe in Bluefy: iOS can search by service,
+// and the JG_JMC hub is only known by its name.
+async function connect(kind) {
+  const button = $(kind === 'lego' ? 'lego' : 'connect'), label = button.textContent;
   $('msg').textContent = '';
-  $('connect').disabled = true; $('connect').textContent = 'Connecting…';
+  $('connect').disabled = $('lego').disabled = true; button.textContent = 'Connecting…';
   let device;
   try {
-    device = await navigator.bluetooth.requestDevice({filters: [{namePrefix: 'JG_JMC'}, {services: [LEGO_SERVICE]}], optionalServices: [uuid('fff0'), LEGO_SERVICE]});
-    const l = {device};
+    device = await navigator.bluetooth.requestDevice(kind === 'lego'
+      ? {filters: [{services: [LEGO_SERVICE]}], optionalServices: [LEGO_SERVICE]}
+      : {filters: [{namePrefix: 'JG_JMC'}], optionalServices: [uuid('fff0')]});
+    const l = {device, kind};
     await open(l);
     device.addEventListener('gattserverdisconnected', () => lost(l));
     start(l);
   } catch (e) {
     try { device && device.gatt.disconnect(); } catch {}
-    $('msg').textContent = device ? 'Could not connect. Close the XP Block or LEGO app, switch the train off and on, and try again.'
+    $('msg').textContent = device ? `Could not connect. Close ${kind === 'lego' ? 'the LEGO app' : 'XP Block'}, switch the train off and on, and try again.`
                                   : 'No train chosen. Is it switched on?';
-  } finally { $('connect').disabled = false; $('connect').textContent = 'Connect train'; }
+  } finally { $('connect').disabled = $('lego').disabled = false; button.textContent = label; }
 }
 function start(l) {
   link = l; pos = 0; pauseUntil = 0; lastTap = Date.now();
@@ -507,7 +511,8 @@ press('rev', e => down(-1, e), () => up(-1), () => step(-1));
 press('stop', halt, null, halt);
 for (const id of ['fwd', 'rev']) $(id).addEventListener('pointermove', slideTo);
 addEventListener('blur', () => { dropDrag(); if (held) setPos(0); });
-$('connect').onclick = connect;
+$('connect').onclick = () => connect('jmc');
+$('lego').onclick = () => connect('lego');
 $('try').onclick = () => start({demo: true, write: () => sleep(20)});
 $('giveup').onclick = bye; $('bye').onclick = bye;
 $('done').onclick = () => { save(); setView(cfg.prog ? view : 'drive'); };
@@ -783,7 +788,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.querySelectorAll('.ver').forEach(e => e.textContent = 'Version ' + VERSION);
 $('v').textContent = 'v' + VERSION.split(' ')[0];
 if (!navigator.bluetooth) {
-  $('connect').disabled = true;
+  $('connect').disabled = $('lego').disabled = true;
   $('hint').textContent = 'This browser can’t use Bluetooth. On an iPhone, open this page in Bluefy. On Android or a computer, use Chrome.';
 }
 </script>

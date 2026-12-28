@@ -43,11 +43,11 @@ async def main():
         ok('asks for LEGO hubs only', f == [{'services': ['00001623-1212-efde-1623-785feabcd123']}], f)
         ok('first command is Stop', (await js('log[0][1]')) == cmd(0, 0))
         n = await js('log.length'); await pg.tap('#fwd'); await wait(700); x = await js(f'log.slice({n})'); x = x[next(i for i, e in enumerate(x) if e[1][7]):]
-        push = [e for e in x if e[1][7] == 30]; ok('starts with one short push', x[0][1] == cmd(0, 30) and len(push) == 1 and 230 < x[1][0] - x[0][0] < 400 and all(e[1] == cmd(0, 18) for e in x[1:]), [e[1][7] for e in x])
+        push = [e for e in x if e[1][7] == 40]; ok('starts with one short push', x[0][1] == cmd(0, 40) and len(push) == 1 and 230 < x[1][0] - x[0][0] < 400 and all(e[1] == cmd(0, 25) for e in x[1:]), [e[1][7] for e in x])
         await js('halt()'); await wait(700); await pg.tap('#fwd'); await wait(60); t = await js('(halt(),now())'); await wait(120)
         x = await js(f'log.filter(e=>e[0]>={t}-1)'); ok('Stop cuts the starting push short', x[0][1] == cmd(0, 0) and x[0][0] - t < 60); await wait(600)
-        steps = [18, 21, 24, 27, 30]
-        for i, v in enumerate(steps + [30]):
+        steps = [25, 31, 37, 43, 50]
+        for i, v in enumerate(steps + [50]):
             await pg.tap('#fwd'); await wait(450 if i == 0 else 150); ok(f'forward {i + 1}', await last() == cmd(0, v) and await dots() == [min(i + 1, 5), 0], await last())
         ok('lamp is green', not await amber())
         await pg.tap('#stop'); await wait(120); ok('Stop', await last() == cmd(0, 0) and await dots() == [0, 0])
@@ -61,14 +61,14 @@ async def main():
         # hold: Rangiermode pulses, release stops
         q = await pg.locator('#fwd').bounding_box(); await pg.mouse.move(q['x'] + 100, q['y'] + 60)
         n = await js('log.length'); await pg.mouse.down(); await wait(1500)
-        ok('hold pulses', {e[1][7] for e in await js(f'log.slice({n})')} == {0, 18, 30} and await pg.is_visible('#rang'))
+        ok('hold pulses', {e[1][7] for e in await js(f'log.slice({n})')} == {0, 30, 40} and await pg.is_visible('#rang'))
         await pg.mouse.up(); await wait(150); ok('release stops', await last() == cmd(0, 0))
         # program
         await wait(500); await js("cfg.bar=1;steps=[{id:91,kind:'f',bars:1,slow:false},{id:92,kind:'r',bars:1,slow:false}];setView('prog');draw()")
         n = await js('log.length'); await pg.tap('#go'); await wait(3400); seen = []
         for _, d in await js(f'log.slice({n})'):
             if not seen or seen[-1] != signed(d[7]): seen.append(signed(d[7]))
-        ok('program runs', [v for i, v in enumerate(seen) if i or v] == [30, 18, 0, -30, -18, 0], seen); await js("setView('drive')")
+        ok('program runs', [v for i, v in enumerate(seen) if i or v] == [40, 25, 0, -40, -25, 0], seen); await js("setView('drive')")
         # a silent hub and a lost connection
         await pg.tap('#fwd'); await wait(200); await js('mute=true'); await wait(2600); ok('silent hub shows the red screen', await pg.is_visible('#lost'))
         await wait(4500); ok('red until the hub confirms Stop', await pg.is_visible('#lost'))
@@ -87,14 +87,16 @@ async def main():
         await js('motors=[1]')
         for i in range(4, 0, -1):
             while not await pg.is_disabled(f'#steps .row:nth-child({i}) button:last-child'): await pg.click(f'#steps .row:nth-child({i}) button:last-child')
-        await pg.click('#done'); await wait(700); await pg.tap('#fwd'); await wait(150); ok('port B, swapped, all steps at the maximum', await last() == cmd(1, -30), await last())
-        await js('cfg.steps[0]=99'); await wait(400); ok('a wrong setting is still capped', await last() == cmd(1, -30)); await js('cfg.steps[0]=30')
-        ok('never above 30%', max(abs(signed(e[1][7])) for e in await js('log')) == 30)
+        await pg.click('#done'); await wait(700); await pg.tap('#fwd'); await wait(150); ok('port B, swapped, all steps at the maximum', await last() == cmd(1, -50), await last())
+        await js('cfg.steps[0]=99'); await wait(400); ok('a wrong setting is still capped', await last() == cmd(1, -50)); await js('cfg.steps[0]=50')
+        ok('never above 50%', max(abs(signed(e[1][7])) for e in await js('log')) == 50)
         await js('bye()'); await wait(400); ok('disconnect sends Stop last', await last() == cmd(1, 0) and await pg.is_visible('#home'))
         # each hub keeps its own values
         await pg.reload(); ok('JG_JMC values untouched', await js("hub=='jmc'&&cfg.port=='A'&&!cfg.swap&&cfg.steps.join()=='1,8,15,23,30'"))
-        await js('motors=[1]'); await connect(); ok('LEGO values kept', await js("hub=='lego'&&cfg.port=='B'&&cfg.swap&&cfg.steps[0]==30"))
-        await js("drawSettings();document.querySelector('#reset').click()"); ok('reset uses LEGO speeds', await js("cfg.steps.join()") == '18,21,24,27,30' and await js('TUNING.lego.steps[0]') == 18)
+        await js('motors=[1]'); await connect(); ok('LEGO values kept', await js("hub=='lego'&&cfg.port=='B'&&cfg.swap&&cfg.steps[0]==50"))
+        await js("drawSettings();document.querySelector('#reset').click()"); ok('reset uses LEGO speeds', await js("cfg.steps.join()") == '25,31,37,43,50' and await js('TUNING.lego.steps[0]') == 25)
+        await js("localStorage.setItem('train-remote',JSON.stringify({lego:{steps:[18,21,24,27,30],power:18,port:'B',swap:true}}))"); await pg.reload()
+        ok('untouched version 8 speeds move up', await js("tuning.lego.steps.join()=='25,31,37,43,50'&&tuning.lego.power==30&&tuning.lego.port=='B'&&tuning.lego.swap"))
         ok('no page errors', not errs, errs)
         # a version 7 phone with the other hub
         pg, errs = await fresh(JMC)

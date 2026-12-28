@@ -30,7 +30,7 @@ Hold the gear for 3 seconds to open the parent settings: speed steps, program, R
 
 The hub may keep the motor running if the Bluetooth connection drops. The app sends Stop whenever it can, but it can't guarantee it. Keep the hub's power button within reach.
 
-The app never sends more than 30% power: 76 of 255 to a JG_JMC hub, 30 of 100 to a LEGO hub.
+The app never sends more than 30% power (76 of 255) to a JG_JMC hub, or more than 50% to a LEGO hub.
 
 ## Update it
 

@@ -2,10 +2,10 @@
 
 Last updated: 28 December 2026
 
-The app is a one-screen remote for a brick train: Forward on top, Stop in the middle, Reverse at the bottom, and never more than 30% power. A second view lets children program the train with picture blocks: see `PROGRAMMING.md`. It replaces XP Block for the kids and controls the motor on port A of the hub `JG_JMC-7034`. Since version 8 it also drives trains with a LEGO Powered Up hub.
+The app is a one-screen remote for a brick train: Forward on top, Stop in the middle, Reverse at the bottom, and never more than 30% power, or 50% on a LEGO hub. A second view lets children program the train with picture blocks: see `PROGRAMMING.md`. It replaces XP Block for the kids and controls the motor on port A of the hub `JG_JMC-7034`. Since version 8 it also drives trains with a LEGO Powered Up hub.
 
 - **Users:** children drive the train; a parent connects it and changes settings.
-- **Speed:** five steps in each direction, from 1% to 30%.
+- **Speed:** five steps in each direction, from 1% to 30%, or to 50% on a LEGO hub.
 - **Known limit:** in testing on 27 December, 1% was still faster than an original LEGO train. Values 1 to 48 of 255 all ran at the same speed, so the hub has a fixed minimum. Only pulsing or a hardware change can go slower.
 
 ## Design language
@@ -109,7 +109,7 @@ Rangiermode is the slowest position on the slider. The motor gets short pushes a
 | --- | --- | --- |
 | D1 | The driving view has exactly three driving controls: Forward, Stop and Reverse. One picture button in the top bar opens the program view. | Must |
 | D2 | Taps follow the table in Controls and behaviour. | Must |
-| D3 | No setting, tap or error can send a speed above 30%: 76 of 255 on a JG_JMC hub, 30 of 100 on a LEGO hub. The limit is checked again just before each command is sent. | Must |
+| D3 | No setting, tap or error can send a speed above 30% (76 of 255) on a JG_JMC hub, or above 50% on a LEGO hub. The limit is checked again just before each command is sent. | Must |
 | D4 | The dots show the current step within 100 ms of the hub accepting it. | Must |
 | D5 | The app starts at Stop every time it opens or connects. | Must |
 | H1 | Holding a direction button for 0.35 seconds opens the slider, from standstill and while moving. | Must |
@@ -139,7 +139,7 @@ S2 can’t be guaranteed: the phone may cut the app off before Stop is sent. A p
 | --- | --- | --- |
 | P1 | A parent connects with one button for each kind of hub. The first lists only devices whose name starts with `JG_JMC`, the second only LEGO Powered Up devices. | Must |
 | P2 | Settings open only after holding the gear icon for 3 seconds. | Must |
-| P3 | A parent can change the speed of each step between 1% and 30%. A step can’t be slower than the one before it. | Must |
+| P3 | A parent can change the speed of each step between 1% and 30%, or 50% on a LEGO hub. A step can’t be slower than the one before it. | Must |
 | P4 | A parent can swap forward and reverse, in case the motor is mounted backwards. | Must |
 | P5 | Settings are kept on the phone between uses. | Must |
 | P8 | Each kind of hub keeps its own speed steps, Rangiermode values, port and direction, so switching trains needs no new setup. | Must |
@@ -200,18 +200,18 @@ Sources: [brickremote](https://github.com/surak/brickremote) and [StudRailMaster
 
 `08 00 81` · port (`00` for A, `01` for B) · `11` · `51 00` · power
 
-- Power is a signed percentage: `1E` is 30% forward, `E2` is 30% reverse, `00` is Stop and lets the motor roll out.
+- Power is a signed percentage: `32` is 50% forward, `CE` is 50% reverse, `00` is Stop and lets the motor roll out.
 - `11` means run at once and report back. The hub answers with `05 00 82` · port · status.
 - That report is what "the hub accepted it" means for the dots, for Stop and for program times. Once a port has reported, three missing reports in a row count as a lost connection, and the red screen stays until the hub confirms Stop.
 - If a port has never reported, the lamp stays amber. The usual cause is a motor in the other port.
 
 | Step | 1 | 2 | 3 | 4 | 5 | Rangiermode |
 | --- | --- | --- | --- | --- | --- | --- |
-| Power | 18% | 21% | 24% | 27% | 30% | 18%, 150 ms on, 50 ms off |
+| Power | 25% | 31% | 37% | 43% | 50% | 30%, 150 ms on, 50 ms off |
 
-From standstill the motor first gets 250 ms at 30%, because a standing train needs more power than a rolling one. Stop ends that push at once.
+From standstill the motor first gets 250 ms at 40% or more, because a standing train needs more power than a rolling one. Stop ends that push at once.
 
-These speeds are guesses, not measurements. One [builder's report](https://www.eurobricks.com/forum/forums/topic/185530-slowing-down-train-motors/) says the motor turns from about 20% without a load but needs at least 40% to start a loaded train. If that holds here, the 30% limit is too low for this hub. Set the final ones on the track. It is unknown whether the motor stops when the connection drops, so the red screen treats it as still running.
+These speeds are guesses, not measurements. One [builder's report](https://www.eurobricks.com/forum/forums/topic/185530-slowing-down-train-motors/) says the motor turns from about 20% without a load but needs at least 40% to start a loaded train. That is why this hub's limit was raised from 30% to 50%. Set the final ones on the track. It is unknown whether the motor stops when the connection drops, so the red screen treats it as still running.
 
 Sources: [LEGO Wireless Protocol](https://lego.github.io/lego-ble-wireless-protocol-docs/) and [node-poweredup](https://github.com/nathankellenicki/node-poweredup).
 

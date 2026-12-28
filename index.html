@@ -208,14 +208,15 @@ const VERSION = '9 · 28 Dec 2026';   // raise this with every update
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const LEGO_SERVICE = '00001623-1212-efde-1623-785feabcd123', LEGO_CHAR = '00001624-1212-efde-1623-785feabcd123';
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
-const MAX_PERCENT = 30;       // the same limit for the LEGO hub, which takes percent
-const START_MS = 250;         // a LEGO train starts with a push at MAX_PERCENT this long, then drops to its step
+const MAX_PERCENT = 50;       // the limit for the LEGO hub, which takes percent. Its train needs more power to move.
+const START_PERCENT = 40, START_MS = 250;   // a LEGO train starts with at least this power for this long, then drops to its step
 const REPEAT_MS = 200, PAUSE_MS = 500, IDLE_MS = 5 * 60e3, WRITE_TIMEOUT_MS = 2000, ACK_MS = 500;
 // Each kind of hub keeps its own speeds, port and direction. The LEGO motor needs more power before it moves.
 const TUNING = {
   jmc: {steps: [1, 8, 15, 23, 30], port: 'A', swap: false, power: 1, push: 150, gap: 50, hare: 1},
-  lego: {steps: [18, 21, 24, 27, 30], port: 'A', swap: false, power: 18, push: 150, gap: 50, hare: 1},
+  lego: {steps: [25, 31, 37, 43, 50], port: 'A', swap: false, power: 30, push: 150, gap: 50, hare: 1},
 };
+const TOP = {jmc: 30, lego: MAX_PERCENT};   // the highest percentage a parent can set
 const PORTS = {jmc: 'ABCD', lego: 'AB'}, HUB_NAMES = {jmc: 'JG_JMC hub (XP Block)', lego: 'LEGO Powered Up hub'};
 const TAP_MS = 350;           // a shorter press is a tap, a longer one opens the slider
 const $ = id => document.getElementById(id);
@@ -227,9 +228,9 @@ function readTuning(kind, s) {
   const d = TUNING[kind], v = s || {};
   return {
     steps: Array.isArray(v.steps) && v.steps.length === 5 &&
-      v.steps.every((n, i, a) => Number.isInteger(n) && n >= 1 && n <= 30 && (!i || n >= a[i - 1])) ? [...v.steps] : [...d.steps],
+      v.steps.every((n, i, a) => Number.isInteger(n) && n >= 1 && n <= TOP[kind] && (!i || n >= a[i - 1])) ? [...v.steps] : [...d.steps],
     port: v.port && PORTS[kind].includes(v.port) ? v.port : d.port, swap: !!v.swap,
-    power: within(v.power, 1, 30, d.power), push: within(v.push, 20, 400, d.push), gap: within(v.gap, 20, 600, d.gap),
+    power: within(v.power, 1, TOP[kind], d.power), push: within(v.push, 20, 400, d.push), gap: within(v.gap, 20, 600, d.gap),
     hare: within(v.hare, 1, 5, d.hare)};
 }
 let stored = null;
@@ -237,6 +238,8 @@ try { stored = JSON.parse(localStorage.getItem('train-remote')); } catch {}
 stored = stored || {};
 const tuning = {jmc: readTuning('jmc', stored), lego: readTuning('lego', stored.lego)};
 if (tuning.jmc.push === 60 && tuning.jmc.gap === 240) { tuning.jmc.push = TUNING.jmc.push; tuning.jmc.gap = TUNING.jmc.gap; }   // untouched first-version values
+if (tuning.lego.steps.join() === '18,21,24,27,30') tuning.lego.steps = [...TUNING.lego.steps];   // untouched version 8 values
+if (stored.lego && tuning.lego.power === 18) tuning.lego.power = TUNING.lego.power;
 let hub = 'jmc';         // the kind of hub whose tuning is in cfg
 const cfg = {sound: !!stored.sound, prog: stored.prog !== false, bar: within(stored.bar, 1, 5, 2), ...tuning.jmc};
 const stash = () => { for (const k in TUNING[hub]) tuning[hub][k] = cfg[k]; };
@@ -249,7 +252,7 @@ const percent = pos => Math.abs(pos) === .5 ? cfg.power : cfg.steps[Math.abs(pos
 const frame = (pos, starting) => hub === 'lego' ? legoFrame(pos, starting) : jmcFrame(pos);
 // Port output command, run at once and report back, set motor power. Power is a signed percentage and 0 lets the motor roll out.
 function legoFrame(pos, starting) {
-  const power = pos ? Math.min(MAX_PERCENT, starting ? MAX_PERCENT : Math.max(1, percent(pos))) : 0;
+  const power = pos ? Math.min(MAX_PERCENT, Math.max(starting ? START_PERCENT : 1, percent(pos))) : 0;
   const forward = (pos > 0) !== cfg.swap;
   return Uint8Array.from([8, 0, 0x81, PORTS.lego.indexOf(cfg.port), 0x11, 0x51, 0, (forward ? power : -power) & 255]);
 }
@@ -536,9 +539,9 @@ function stepper(label, value, unit, lo, hi, by, set) {
 }
 function drawSettings() {
   $('steps').replaceChildren(...cfg.steps.map((v, i) => stepper(`Speed step ${i + 1}`, v, '%',
-    i ? cfg.steps[i - 1] : 1, i < 4 ? cfg.steps[i + 1] : 30, 1, n => cfg.steps[i] = n)));
+    i ? cfg.steps[i - 1] : 1, i < 4 ? cfg.steps[i + 1] : TOP[hub], 1, n => cfg.steps[i] = n)));
   $('creep').replaceChildren(
-    stepper('Push power', cfg.power, '%', 1, 30, 1, v => cfg.power = v),
+    stepper('Push power', cfg.power, '%', 1, TOP[hub], 1, v => cfg.power = v),
     stepper('Push length', cfg.push, ' ms', 20, 400, 10, v => cfg.push = v),
     stepper('Pause', cfg.gap, ' ms', 20, 600, 10, v => cfg.gap = v));
   $('progset').replaceChildren(

@@ -1,6 +1,9 @@
 # Train remote
 
-A one-screen web app that lets children drive a brick train at low speed. It controls motor hubs whose Bluetooth name starts with `JG_JMC`, the ones normally used with the XP Block app.
+A one-screen web app that lets children drive a brick train at low speed. It works with two kinds of hub:
+
+- **JG_JMC hubs:** the ones normally used with the XP Block app. Their Bluetooth name starts with `JG_JMC`.
+- **LEGO Powered Up hub:** the two-port hub in LEGO City trains (88009). Tested with a simulated hub only so far.
 
 ![Driving screen](images/driving-screen.png)
 
@@ -8,7 +11,7 @@ A one-screen web app that lets children drive a brick train at low speed. It con
 
 1. Host `index.html` on an https address, for example with GitHub Pages.
 2. Open the page in **Bluefy** on an iPhone, or in **Chrome** on Android or a computer. Safari and Chrome on an iPhone can't use Bluetooth.
-3. Close XP Block, switch the hub on and tap **Connect train**.
+3. Close the XP Block or LEGO app, switch the hub on and tap **Connect train**. With a LEGO hub, leave the LEGO remote off.
 
 | Train is | Do this | Result |
 | --- | --- | --- |
@@ -21,13 +24,13 @@ The button at the top left opens the **program view**. Children drag blocks for 
 
 ![Program view](images/program-view.png)
 
-Hold the gear for 3 seconds to open the parent settings: speed steps, program, Rangiermode, motor port, direction and sounds.
+Hold the gear for 3 seconds to open the parent settings: speed steps, program, Rangiermode, motor port, direction and sounds. Each kind of hub keeps its own speeds, port and direction. If the lamp stays amber with a LEGO hub, check that the motor is plugged into the chosen port.
 
 ## Safety
 
 The hub may keep the motor running if the Bluetooth connection drops. The app sends Stop whenever it can, but it can't guarantee it. Keep the hub's power button within reach.
 
-The app never sends more than 30% power (76 of 255).
+The app never sends more than 30% power: 76 of 255 to a JG_JMC hub, 30 of 100 to a LEGO hub.
 
 ## Update it
 
@@ -39,6 +42,7 @@ Change `VERSION` near the top of the script in `index.html` with every update. T
     playwright install chromium
     python tests/test_app.py
     python tests/test_program.py
+    python tests/test_lego.py
 
 The tests use a simulated hub. They don't replace a test with the real train.
 
@@ -46,4 +50,4 @@ The tests use a simulated hub. They don't replace a test with the real train.
 
 - `REQUIREMENTS.md`: design language, requirements and Bluetooth commands
 - `PROGRAMMING.md`: the program view, where children program the train with picture blocks
-- Protocol sources: [brickremote](https://github.com/surak/brickremote) and [StudRailMaster](https://github.com/ru320/StudRailMaster)
+- Protocol sources: [brickremote](https://github.com/surak/brickremote) and [StudRailMaster](https://github.com/ru320/StudRailMaster), and for the LEGO hub the [LEGO Wireless Protocol](https://lego.github.io/lego-ble-wireless-protocol-docs/)

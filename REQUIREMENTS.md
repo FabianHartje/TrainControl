@@ -1,8 +1,8 @@
 # Kids’ train controller: design language and requirements
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
-The app is a one-screen remote for a brick train: Forward on top, Stop in the middle, Reverse at the bottom, and never more than 30% power. A second view lets children program the train with picture blocks: see `PROGRAMMING.md`. It replaces XP Block for the kids and controls the motor on port A of the hub `JG_JMC-7034`.
+The app is a one-screen remote for a brick train: Forward on top, Stop in the middle, Reverse at the bottom, and never more than 30% power. A second view lets children program the train with picture blocks: see `PROGRAMMING.md`. It replaces XP Block for the kids and controls the motor on port A of the hub `JG_JMC-7034`. Since version 8 it also drives trains with a LEGO Powered Up hub.
 
 - **Users:** children drive the train; a parent connects it and changes settings.
 - **Speed:** five steps in each direction, from 1% to 30%.
@@ -109,7 +109,7 @@ Rangiermode is the slowest position on the slider. The motor gets short pushes a
 | --- | --- | --- |
 | D1 | The driving view has exactly three driving controls: Forward, Stop and Reverse. One picture button in the top bar opens the program view. | Must |
 | D2 | Taps follow the table in Controls and behaviour. | Must |
-| D3 | No setting, tap or error can send a speed above 76 of 255 (30%). The limit is checked again just before each command is sent. | Must |
+| D3 | No setting, tap or error can send a speed above 30%: 76 of 255 on a JG_JMC hub, 30 of 100 on a LEGO hub. The limit is checked again just before each command is sent. | Must |
 | D4 | The dots show the current step within 100 ms of the hub accepting it. | Must |
 | D5 | The app starts at Stop every time it opens or connects. | Must |
 | H1 | Holding a direction button for 0.35 seconds opens the slider, from standstill and while moving. | Must |
@@ -137,12 +137,13 @@ S2 can’t be guaranteed: the phone may cut the app off before Stop is sent. A p
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| P1 | A parent connects with one button. Only devices whose name starts with `JG_JMC` are listed. | Must |
+| P1 | A parent connects with one button. Only devices whose name starts with `JG_JMC` and LEGO Powered Up devices are listed. The app recognises the kind of hub by itself. | Must |
 | P2 | Settings open only after holding the gear icon for 3 seconds. | Must |
 | P3 | A parent can change the speed of each step between 1% and 30%. A step can’t be slower than the one before it. | Must |
 | P4 | A parent can swap forward and reverse, in case the motor is mounted backwards. | Must |
 | P5 | Settings are kept on the phone between uses. | Must |
-| P7 | A parent can choose port A, B, C or D. The default is A. | Should |
+| P8 | Each kind of hub keeps its own speed steps, Rangiermode values, port and direction, so switching trains needs no new setup. | Must |
+| P7 | A parent can choose port A, B, C or D, or A or B on a LEGO hub. The default is A. | Should |
 
 ### Quality
 
@@ -156,7 +157,11 @@ S2 can’t be guaranteed: the phone may cut the app off before Stop is sent. A p
 
 ## Bluetooth specification
 
-The app connects to the hub over Bluetooth Low Energy and writes 11-byte commands.
+The app connects to the hub over Bluetooth Low Energy. The two kinds of hub use different commands.
+
+### JG_JMC hub
+
+The app writes 11-byte commands.
 
 - **Service:** `FFF0`
 - **Commands:** written to `FFF2`, always with response. The hub ignores writes without response.
@@ -164,7 +169,7 @@ The app connects to the hub over Bluetooth Low Energy and writes 11-byte command
 - **After connecting:** send Stop first. The hub ignores drive commands until it has received one.
 - **While connected:** repeat the current command every 200 ms. Never queue old commands; only the newest one counts.
 
-### Commands for port A
+### JG_JMC commands for port A
 
 | Step | Power | Value of 255 | Forward | Reverse |
 | --- | --- | --- | --- | --- |
@@ -177,7 +182,7 @@ The app connects to the hub over Bluetooth Low Energy and writes 11-byte command
 
 These step speeds are starting values. On the tested hub, steps 1 to 3 run at the same speed and step 4 probably does too, so the steps need reworking. Set the final ones with the train on the track and its wagons attached.
 
-### Command layout
+### JG_JMC command layout
 
 `5A 6B 02 00 05` · direction AB · speed AB · direction CD · speed CD · hub slot (`01`) · checksum
 
@@ -186,6 +191,27 @@ These step speeds are starting values. On the tested hub, steps 1 to 3 run at th
 - Ports A and B share one speed value, as do C and D.
 
 Sources: [brickremote](https://github.com/surak/brickremote) and [StudRailMaster](https://github.com/ru320/StudRailMaster), two independent open-source projects for this hub family.
+
+### LEGO Powered Up hub
+
+- **Service:** `00001623-1212-EFDE-1623-785FEABCD123`
+- **Commands and reports:** both on `00001624-1212-EFDE-1623-785FEABCD123`. Commands are written without response, reports arrive as notifications.
+- **While connected:** the same loop as for the other hub, with Stop first and a repeat every 200 ms.
+
+`08 00 81` · port (`00` for A, `01` for B) · `11` · `51 00` · power
+
+- Power is a signed percentage: `1E` is 30% forward, `E2` is 30% reverse, `00` is Stop and lets the motor roll out.
+- `11` means run at once and report back. The hub answers with `05 00 82` · port · status.
+- That report is what "the hub accepted it" means for the dots, for Stop and for program times. Once a port has reported, three missing reports in a row count as a lost connection, and the red screen stays until the hub confirms Stop.
+- If a port has never reported, the lamp stays amber. The usual cause is a motor in the other port.
+
+| Step | 1 | 2 | 3 | 4 | 5 | Rangiermode |
+| --- | --- | --- | --- | --- | --- | --- |
+| Power | 18% | 21% | 24% | 27% | 30% | 18%, 150 ms on, 50 ms off |
+
+These speeds are guesses, not measurements. Set the final ones on the track. It is unknown whether the motor stops when the connection drops, so the red screen treats it as still running.
+
+Sources: [LEGO Wireless Protocol](https://lego.github.io/lego-ble-wireless-protocol-docs/) and [node-poweredup](https://github.com/nathankellenicki/node-poweredup).
 
 ## Acceptance tests
 
@@ -198,6 +224,7 @@ The first version is ready when all of these pass with the real train on the tra
 - [ ] Locking the phone while driving stops the train. Repeat 10 times and note any failure.
 - [ ] Walking out of range shows the red screen. On return, the train stops and stays stopped.
 - [ ] Holding Forward and sliding up, down and past the middle drives faster, slower and backwards. Letting go stops the train.
+- [ ] A LEGO train connects, starts at step 1, gets faster up to step 5 and stops from every step in both directions.
 - [ ] A child can start, slow and stop the train without being told how.
 
 ## Open decisions

@@ -19,7 +19,7 @@ async def main():
         c=await b.new_context(viewport=dict(width=375,height=553),device_scale_factor=2,has_touch=True)
         pg=await c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.add_init_script(FAKE); await pg.goto(APP)
-        ok('version',await pg.inner_text('#home .ver')=='Version 7 · 27 Dec 2026')
+        ok('version',await pg.inner_text('#home .ver')=='Version 8 · 28 Dec 2026')
         await pg.screenshot(path=f'{OUT}/s_home.png')
         await pg.tap('#connect'); await pg.wait_for_selector('#drive:not([hidden])')
         L=lambda: pg.evaluate('log.map(x=>x[1])')
@@ -44,7 +44,7 @@ async def main():
         await pg.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true})")
         await pg.wait_for_timeout(500)
         await pg.set_viewport_size(dict(width=320,height=480)); await pg.evaluate("rang.hidden=false")
-        ok('v7 by gear, no battery',await pg.evaluate("(()=>{const a=v.getBoundingClientRect(),g=gear.getBoundingClientRect();return v.textContent=='v7'&&a.width>0&&g.left-a.right<12&&g.right<=320&&!document.getElementById('batt')})()"))
+        ok('v8 by gear, no battery',await pg.evaluate("(()=>{const a=v.getBoundingClientRect(),g=gear.getBoundingClientRect();return v.textContent=='v8'&&a.width>0&&g.left-a.right<12&&g.right<=320&&!document.getElementById('batt')})()"))
         await pg.screenshot(path=f'{OUT}/s_v.png',clip=dict(x=0,y=0,width=320,height=80)); await pg.evaluate("rang.hidden=true"); await pg.set_viewport_size(dict(width=375,height=553))
         # loss
         await pg.tap('#fwd'); await pg.tap('#fwd'); await pg.wait_for_timeout(150)

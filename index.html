@@ -26,7 +26,6 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #demo,#rang{font-size:14px;font-weight:600}
 #settings h2{font-size:17px;font-weight:600;margin-top:22px}
 @keyframes creep{50%{opacity:.25}}
-.creep .dots i.on{animation:creep .6s infinite}
 #gear{width:44px;height:44px;background:none;border-radius:50%;padding:9px;position:relative}
 #gear::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--ink);opacity:0;transform:scale(.6)}
 #gear.hold::after{opacity:1;transform:scale(1);transition:transform 3s linear,opacity .2s}
@@ -40,11 +39,15 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #stop{background:none;padding:0}
 #stop svg{height:100%;max-width:100%}
 
-#slider{position:fixed;width:60px;z-index:4;pointer-events:none;background:#FFFDF8;border:3px solid var(--ink);border-radius:30px}
-#slider i{position:absolute;left:50%;height:7px;margin-top:-6.5px;border-radius:4px;transform:translateX(-50%)}
-#slider .f{background:var(--go)} #slider .r{background:var(--rev)} #slider .z{background:var(--stop)}
-#slider i.z{height:22px;margin-top:-14px;border-radius:5px}
-#slider b{position:absolute;left:50%;width:50px;height:50px;margin:-28px 0 0 -25px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 3px var(--ink)}
+#drive.lever{grid-template-rows:44px minmax(0,1fr)}
+#slider{--pad:62px;position:relative;touch-action:none;cursor:pointer;border-radius:28px;min-height:0;background:linear-gradient(var(--go) 50%,var(--rev) 50%)}
+#slider i,#slider b{position:absolute;left:50%;top:calc(var(--pad) + (100% - 2*var(--pad))*var(--at));transform:translate(-50%,-50%);pointer-events:none}
+#slider i{height:8px;border-radius:4px;background:#fff;opacity:.45}
+#slider i.on,#slider i.z{opacity:1}
+#slider b{width:104px;height:104px;border-radius:50%;background:#fff;border:5px solid var(--ink);display:grid;place-items:center;transition:top .12s}
+#slider b.drag{transition:none}
+#slider b svg{width:54px;height:54px}
+.creep i.on{animation:creep .6s infinite}
 
 .center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
 .center h1{font-size:22px;font-weight:600}
@@ -128,7 +131,7 @@ p.ver{font-size:14px;opacity:.75}
 #pstop span::after{content:"";width:56px;height:56px;border-radius:8px;background:#fff}
 @media (prefers-reduced-motion:reduce){#cells .blk{transition:none}#hand,#tray.wiggle .blk{animation:none}}
 @media (prefers-reduced-motion:reduce){.big{transition:none}}
-@media (prefers-reduced-motion:reduce){.creep .dots i.on{animation:none;opacity:.6}}
+@media (prefers-reduced-motion:reduce){.creep i.on{animation:none;opacity:.6}#slider b{transition:none}}
 </style>
 </head>
 <body>
@@ -153,6 +156,7 @@ p.ver{font-size:14px;opacity:.75}
     <button id="gear" aria-label="Parent settings, hold for 3 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="#1F2A37" aria-hidden="true"><circle cx="12" cy="12" r="6" stroke-width="3"/><circle cx="12" cy="12" r="9.5" stroke-width="4" stroke-dasharray="3.73 3.73"/></svg></button>
   </div>
   <button id="fwd" class="big" aria-label="Forward"><svg viewBox="0 0 100 80" aria-hidden="true"><path d="M50 8 92 72H8Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+  <div id="slider" role="slider" tabindex="0" aria-label="Speed" aria-orientation="vertical" aria-valuemin="-6" aria-valuemax="6" hidden></div>
   <button id="stop" class="big" aria-label="Stop"><svg viewBox="0 0 200 176" aria-hidden="true"><path d="M58 4H142L196 50V126L142 172H58L4 126V50Z" fill="#C62828" stroke="#C62828" stroke-width="8" stroke-linejoin="round"/><rect x="69" y="57" width="62" height="62" rx="8" fill="#fff"/></svg></button>
   <button id="rev" class="big" aria-label="Reverse"><svg viewBox="0 0 100 80" aria-hidden="true"><path d="M50 72 8 8H92Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
 </main>
@@ -191,7 +195,7 @@ p.ver{font-size:14px;opacity:.75}
   <label class="row"><span>Show the Program button</span><input id="showprog" type="checkbox"></label>
   <div id="progset"></div>
   <h2>Rangiermode</h2>
-  <p>This is the slowest speed on the slider that opens when you hold Forward or Reverse, if you drive with the slider. The snail in a program uses these values too.</p>
+  <p>This is the slowest speed. With the buttons, hold Forward or Reverse while the train stands still, and let go to stop. On the slider it is the first mark above and below the middle. The snail in a program uses these values too.</p>
   <div id="creep"></div>
   <h2>Train</h2>
   <p>These settings are for the <b id="hubname"></b>. Each kind of hub keeps its own speeds, port and direction.</p>
@@ -201,12 +205,11 @@ p.ver{font-size:14px;opacity:.75}
   <div class="foot"><button id="done" class="primary">Done</button><button id="reset" class="plain">Reset speeds</button><button id="bye" class="plain">Disconnect train</button><p class="ver"></p></div>
 </div></main>
 
-<div id="slider" aria-hidden="true" hidden></div>
 <div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 
 <script>
 'use strict';
-const VERSION = '10 · 28 Dec 2026';   // raise this with every update
+const VERSION = '11 · 28 Dec 2026';   // raise this with every update
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const LEGO_SERVICE = '00001623-1212-efde-1623-785feabcd123', LEGO_CHAR = '00001624-1212-efde-1623-785feabcd123';
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
@@ -220,7 +223,7 @@ const TUNING = {
 };
 const TOP = {jmc: 30, lego: MAX_PERCENT};   // the highest percentage a parent can set
 const PORTS = {jmc: 'ABCD', lego: 'AB'}, HUB_NAMES = {jmc: 'JG_JMC hub (XP Block)', lego: 'LEGO Powered Up hub'};
-const TAP_MS = 350;           // a shorter press is a tap, a longer one opens the slider
+const TAP_MS = 350;           // a shorter press is a tap, a longer one is Rangiermode
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -243,7 +246,7 @@ if (tuning.jmc.push === 60 && tuning.jmc.gap === 240) { tuning.jmc.push = TUNING
 if (tuning.lego.steps.join() === '18,21,24,27,30') tuning.lego.steps = [...TUNING.lego.steps];   // untouched version 8 values
 if (stored.lego && tuning.lego.power === 18) tuning.lego.power = TUNING.lego.power;
 let hub = 'jmc';         // the kind of hub whose tuning is in cfg
-const cfg = {sound: !!stored.sound, slider: stored.slider !== false, prog: stored.prog !== false, bar: within(stored.bar, 1, 5, 2), ...tuning.jmc};
+const cfg = {sound: !!stored.sound, lever: stored.lever === true, prog: stored.prog !== false, bar: within(stored.bar, 1, 5, 2), ...tuning.jmc};
 const stash = () => { for (const k in TUNING[hub]) tuning[hub][k] = cfg[k]; };
 function useHub(kind) { stash(); hub = kind; Object.assign(cfg, tuning[kind]); }
 // The JG_JMC values stay at the top level, where earlier versions stored them.
@@ -287,6 +290,8 @@ function paint(p) {
   $('rang').hidden = !creep || view === 'prog';
   $('demo').hidden = !(link && link.demo) || !$('rang').hidden;
   $('fwd').classList.toggle('creep', p === .5); $('rev').classList.toggle('creep', p === -.5);
+  $('slider').classList.toggle('creep', creep);
+  $('slider').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', p > 0 ? LEVELS[i] > 0 && LEVELS[i] <= p : LEVELS[i] < 0 && LEVELS[i] >= p));
   const t = creep ? `Rangiermode, ${p > 0 ? 'forward' : 'reverse'}` : p ? `${p > 0 ? 'Forward' : 'Reverse'}, step ${Math.abs(p)}` : 'Stopped';
   if ($('live').textContent !== t) $('live').textContent = t;
 }
@@ -304,71 +309,77 @@ function step(d) {
   setPos(Math.max(-5, Math.min(5, pos + d)));
   feedback(520 + 40 * Math.abs(pos), .05, 15);
 }
-// Hold Forward or Reverse for a slider: up is faster forward, down is faster in reverse, letting go stops.
-// From standstill the train creeps from the first touch. A quick press is a normal tap.
-const LEVELS = [-5, -4, -3, -2, -1, -.5, 0, .5, 1, 2, 3, 4, 5], NOTCH = 26;
-let held = null;         // {d, at, y, still, waited, open, want, timer, opener, ys, base}
-function letGo() {
-  if (!held) return;
-  clearTimeout(held.timer); clearTimeout(held.opener); held = null; $('slider').hidden = true;
+// Buttons. Held from standstill: Rangiermode until released. Released quickly: a normal tap, so step 1.
+let held = null;         // {d, at, waited, timer}
+function letGo() {       // ends a hold and a slide, and puts the slider back to the middle
+  if (held) clearTimeout(held.timer);
+  clearTimeout(aimTimer);
+  held = grip = null; aim = 0; drawKnob();
 }
-function down(d, e) {
+function down(d) {
   if (held || !link || link.lost) return;
-  if (!cfg.slider) return step(d);                 // buttons only: every press is one step, however long
+  if (pos !== 0) return step(d);
   lastTap = Date.now();
-  const h = held = {d, at: Date.now(), x: e.clientX, y: e.clientY, y0: e.clientY, still: pos === 0, waited: Date.now() < pauseUntil, open: false, want: d / 2};
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-  h.opener = setTimeout(() => openSlider(h), TAP_MS);
-  if (h.still) h.timer = setTimeout(() => follow(h), 0);
-  else step(d);                                    // if this stops the train, the hold ends too
-}
-// Brings the train to the wanted level. The other direction, like any start, waits until the pause after a stop is over.
-function follow(h) {
-  if (held !== h || !link || link.lost) return;
-  clearTimeout(h.timer);
-  if (h.want === pos) return;
-  if (pos && h.want * pos <= 0) setPos(0, true);
-  if (!h.want) return;
-  const wait = pos ? 0 : pauseUntil - Date.now();
-  if (wait > 0) h.timer = setTimeout(() => follow(h), wait);
-  else { setPos(h.want, true); feedback(440 + 40 * Math.abs(pos), .05, 15); }
-}
-function openSlider(h) {
-  if (held !== h || h.open) return;
-  clearTimeout(h.opener); h.open = true;
-  if (!h.still) h.want = pos;
-  const b = h.base = LEVELS.indexOf(h.want), top = 40, end = innerHeight - 40, s = $('slider');
-  const up = Math.min(NOTCH, Math.max(8, (h.y - top) / (12 - b || 1))), dn = Math.min(NOTCH, Math.max(8, (end - h.y) / (b || 1)));
-  h.ys = LEVELS.map((_, i) => h.y + (b - i) * (i > b ? up : dn));
-  const y0 = h.ys[12] - 34;
-  s.style.top = y0 + 'px'; s.style.height = h.ys[0] + 34 - y0 + 'px';
-  s.style.left = h.x < innerWidth / 2 ? 'auto' : '8px'; s.style.right = h.x < innerWidth / 2 ? '8px' : 'auto';
-  s.innerHTML = LEVELS.map((l, i) => `<i class="${l > 0 ? 'f' : l ? 'r' : 'z'}" style="top:${h.ys[i] - y0}px;width:${l ? 12 + 5 * Math.abs(l) : 22}px"></i>`).join('') + '<b></b>';
-  s.hidden = false; slide(h, h.y);
-}
-function slideTo(e) {
-  const h = held; if (!h) return;
-  h.y = e.clientY;
-  if (!h.open && Math.abs(h.y - h.y0) > 12) { h.y = h.y0; openSlider(h); }
-  if (h.open) { lastTap = Date.now(); slide(h, e.clientY); }
-}
-function slide(h, y) {
-  let i = 0;
-  h.ys.forEach((v, j) => { if (Math.abs(v - y) < Math.abs(h.ys[i] - y)) i = j; });
-  const s = $('slider');
-  s.lastChild.style.top = Math.max(h.ys[12], Math.min(h.ys[0], y)) - h.ys[12] + 34 + 'px';
-  s.lastChild.className = LEVELS[i] > 0 ? 'f' : LEVELS[i] ? 'r' : 'z';
-  if (LEVELS[i] !== h.want || LEVELS[i] !== pos) { h.want = LEVELS[i]; follow(h); }
+  const h = held = {d, at: Date.now(), waited: Date.now() < pauseUntil};
+  h.timer = setTimeout(() => { if (held === h && link && !link.lost && pos === 0) { setPos(d / 2); feedback(440, .05, 15); } },
+    Math.max(0, pauseUntil - Date.now()));
 }
 function up(d) {
   const h = held;
   if (!h || h.d !== d) return;
   letGo(); lastTap = Date.now();
-  if (h.open) return setPos(0);
-  if (!h.still) return;                            // a tap while moving did its step on the way down
-  if (h.waited || pos !== d / 2 && pos !== 0) { if (pos === d / 2) setPos(0); return; }
+  if (Date.now() - h.at >= TAP_MS) { if (pos === d / 2) setPos(0); return; }
+  if (h.waited || (pos !== 0 && pos !== d / 2)) { if (pos === d / 2) setPos(0); return; }
   setPos(d); feedback(560, .05, 15);
 }
+// The slider takes the place of all three buttons. Letting go springs it back to the middle and stops the train.
+const LEVELS = [-5, -4, -3, -2, -1, -.5, 0, .5, 1, 2, 3, 4, 5], KNOB = {
+  f: '<path d="M12 4 21 19H3Z" fill="#1B7F4B"/>', z: '<rect x="4" y="4" width="16" height="16" rx="2" fill="#C62828"/>', r: '<path d="M12 20 3 5H21Z" fill="#1D5FA8"/>'};
+let aim = 0, aimTimer;   // the position the slider is set to, and the wait before a start
+let grip = null;         // the finger on the slider: {pid, off, at}
+const rail = $('slider');
+rail.innerHTML = LEVELS.map((l, i) => `<i${l ? '' : ' class="z"'} style="--at:${1 - i / 12};width:${l ? 26 + 8 * Math.abs(l) : 66}%"></i>`).join('') + '<b></b>';
+function drawKnob() {
+  const i = LEVELS.indexOf(aim), b = rail.lastChild, look = aim > 0 ? 'f' : aim ? 'r' : 'z';
+  b.style.setProperty('--at', grip ? grip.at : 1 - i / 12); b.classList.toggle('drag', !!grip);
+  if (b.dataset.look !== look) { b.dataset.look = look; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${KNOB[look]}</svg>`; }
+  rail.setAttribute('aria-valuenow', i - 6);
+  rail.setAttribute('aria-valuetext', !aim ? 'Stop' : `${aim > 0 ? 'Forward' : 'Reverse'}, ${Math.abs(aim) === .5 ? 'Rangiermode' : 'step ' + Math.abs(aim)}`);
+}
+// Brings the train to the slider's position. The other direction, like any start, waits until the pause after a stop is over.
+function steer() {
+  clearTimeout(aimTimer);
+  if (!link || link.lost || aim === pos) return;
+  if (pos && aim * pos <= 0) { setPos(0, true); if (!aim) feedback(180, .05, 15); }
+  if (!aim) return;
+  const wait = pos ? 0 : pauseUntil - Date.now();
+  if (wait > 0) aimTimer = setTimeout(steer, wait);
+  else { setPos(aim, true); feedback(440 + 40 * Math.abs(pos), .05, 15); }
+}
+function aimAt(i) { lastTap = Date.now(); const l = LEVELS[Math.max(0, Math.min(12, i))]; if (l !== aim) { aim = l; steer(); } drawKnob(); }
+function railAt(y) {     // 0 is the top mark, 1 the bottom mark
+  const r = rail.getBoundingClientRect(), pad = parseFloat(getComputedStyle(rail).getPropertyValue('--pad'));
+  return (y - r.top - pad) / (r.height - 2 * pad);
+}
+function slide(y) { grip.at = Math.max(0, Math.min(1, railAt(y) - grip.off)); aimAt(Math.round((1 - grip.at) * 12)); }
+function release() { lastTap = Date.now(); if (pos) feedback(180, .05, 15); setPos(0); }
+rail.addEventListener('pointerdown', e => {
+  if (grip && e.isPrimary) setPos(0);              // its end was missed: no other finger is down
+  if (e.button || grip || !link || link.lost) return;
+  const k = rail.lastChild.getBoundingClientRect(), on = Math.abs(e.clientY - k.top - k.height / 2) <= k.height / 2;
+  grip = {pid: e.pointerId, off: on ? railAt(e.clientY) - 1 + LEVELS.indexOf(aim) / 12 : 0, at: 0};   // taking the knob doesn't move it
+  try { rail.setPointerCapture(e.pointerId); } catch {}
+  slide(e.clientY);
+});
+rail.addEventListener('pointermove', e => { if (grip && grip.pid === e.pointerId) slide(e.clientY); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  rail.addEventListener(t, e => { if (grip && grip.pid === e.pointerId) release(); });
+rail.addEventListener('keydown', e => {
+  const by = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1}[e.key];
+  if (by && !grip && link && !link.lost) { e.preventDefault(); aimAt(LEVELS.indexOf(aim) + by); }
+});
+for (const t of ['keyup', 'blur']) rail.addEventListener(t, () => { if (aim && !grip) release(); });
+drawKnob();
 function halt() { lastTap = Date.now(); dropDrag(); setPos(0); feedback(180, .18, 80); }
 
 let audio;
@@ -489,12 +500,12 @@ async function connect(kind) {
   } finally { $('connect').disabled = $('lego').disabled = false; button.textContent = label; }
 }
 function start(l) {
-  link = l; pos = 0; pauseUntil = 0; lastTap = Date.now();
+  letGo(); link = l; pos = 0; pauseUntil = 0; lastTap = Date.now();
   setView('drive'); paint(0); keepAwake(); loop(l);
 }
 async function bye() {
   const l = link; if (!l) return show('home');
-  endRun(); pos = 0; l.closing = true; wake();
+  endRun(); letGo(); pos = 0; l.closing = true; wake();
   if (!l.lost) for (let i = 0; i < 5; i++) { try { await send(l, 0); break; } catch { await sleep(80); } }
   link = null;
   try { l.device && l.device.gatt.disconnect(); } catch {}
@@ -512,11 +523,10 @@ function press(id, onDown, onUp, act) {
     b.addEventListener(t, () => { if (b.classList.contains('press')) { at = performance.now(); end(); } });
   b.addEventListener('click', () => { if (performance.now() - at > 1000) act(); });   // keyboard and screen readers
 }
-press('fwd', e => down(1, e), () => up(1), () => step(1));
-press('rev', e => down(-1, e), () => up(-1), () => step(-1));
+press('fwd', () => down(1), () => up(1), () => step(1));
+press('rev', () => down(-1), () => up(-1), () => step(-1));
 press('stop', halt, null, halt);
-for (const id of ['fwd', 'rev']) $(id).addEventListener('pointermove', slideTo);
-addEventListener('blur', () => { dropDrag(); if (held) setPos(0); });
+addEventListener('blur', () => { dropDrag(); if (held || grip) setPos(0); });
 $('connect').onclick = () => connect('jmc');
 $('lego').onclick = () => connect('lego');
 $('try').onclick = () => start({demo: true, write: () => sleep(20)});
@@ -667,8 +677,10 @@ const SLIDER_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden=
 const BUTTONS_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="1" width="24" height="13" rx="4" fill="#1B7F4B"/><path d="M15 4 19.500 11H10.500Z" fill="#fff"/><rect x="3" y="16" width="24" height="13" rx="4" fill="#1D5FA8"/><path d="M15 26 10.500 19H19.500Z" fill="#fff"/></svg>';
 function drawControl() {
   $('control').hidden = view === 'prog';
-  $('control').innerHTML = cfg.slider ? BUTTONS_SVG : SLIDER_SVG;
-  $('control').setAttribute('aria-label', cfg.slider ? 'Drive with buttons' : 'Drive with the slider');
+  $('drive').classList.toggle('lever', cfg.lever);
+  $('fwd').hidden = $('stop').hidden = $('rev').hidden = cfg.lever; $('slider').hidden = !cfg.lever;
+  $('control').innerHTML = cfg.lever ? BUTTONS_SVG : SLIDER_SVG;
+  $('control').setAttribute('aria-label', cfg.lever ? 'Drive with buttons' : 'Drive with the slider');
 }
 function setView(v) {
   view = v; $(v).prepend($('bar')); show(v);
@@ -683,8 +695,8 @@ const edit = f => { if (!busy()) change(steps.map(s => s.id === sel ? {...s, ...
 function add(kind) { if (!busy() && steps.length < MAX_STEPS) { change([...steps, newStep(kind)]); feedback(520, .05, 15); } }
 function select(id) { if (!busy()) { sel = sel === id ? null : id; draw(); } }
 $('mode').onclick = () => { if (drag && drag.live) return; sel = null; setPos(0); setView(view === 'prog' ? 'drive' : 'prog'); $('mode').focus({preventScroll: true}); };
-// A driving train keeps its speed. Only a slider that is still held ends, which stops the train as letting go does.
-$('control').onclick = () => { lastTap = Date.now(); if (held) setPos(0); cfg.slider = !cfg.slider; save(); drawControl(); feedback(520, .05, 15); };
+// Switching stops the train, because the slider only drives while a finger is on it.
+$('control').onclick = () => { lastTap = Date.now(); setPos(0); cfg.lever = !cfg.lever; save(); drawControl(); feedback(520, .05, 15); };
 $('repeat').onclick = () => { if (busy()) return; repeat = !repeat; keep(); draw(); };
 $('less').onclick = () => edit(s => ({bars: Math.max(1, s.bars - 1)}));
 $('more').onclick = () => edit(s => ({bars: Math.min(5, s.bars + 1)}));

@@ -183,13 +183,16 @@ p.ver{font-size:14px;opacity:.75}
 
 <main id="settings" class="screen" hidden><div>
   <h1>Parent settings</h1>
+  <label class="row"><span>Drive with</span><select id="control"><option value="slider">Slider</option><option value="buttons">Buttons</option></select></label>
+  <p id="controlhint"></p>
+  <h2>Speed</h2>
   <div id="steps"></div>
   <h2>Program</h2>
   <p>Children put blocks on a track and the train follows them.</p>
   <label class="row"><span>Show the Program button</span><input id="showprog" type="checkbox"></label>
   <div id="progset"></div>
   <h2>Rangiermode</h2>
-  <p>This is the slowest speed on the slider that opens when you hold Forward or Reverse. The snail in a program uses these values too.</p>
+  <p>This is the slowest speed on the slider that opens when you hold Forward or Reverse, if you drive with the slider. The snail in a program uses these values too.</p>
   <div id="creep"></div>
   <h2>Train</h2>
   <p>These settings are for the <b id="hubname"></b>. Each kind of hub keeps its own speeds, port and direction.</p>
@@ -204,7 +207,7 @@ p.ver{font-size:14px;opacity:.75}
 
 <script>
 'use strict';
-const VERSION = '9 · 28 Dec 2026';   // raise this with every update
+const VERSION = '10 · 28 Dec 2026';   // raise this with every update
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const LEGO_SERVICE = '00001623-1212-efde-1623-785feabcd123', LEGO_CHAR = '00001624-1212-efde-1623-785feabcd123';
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
@@ -241,7 +244,7 @@ if (tuning.jmc.push === 60 && tuning.jmc.gap === 240) { tuning.jmc.push = TUNING
 if (tuning.lego.steps.join() === '18,21,24,27,30') tuning.lego.steps = [...TUNING.lego.steps];   // untouched version 8 values
 if (stored.lego && tuning.lego.power === 18) tuning.lego.power = TUNING.lego.power;
 let hub = 'jmc';         // the kind of hub whose tuning is in cfg
-const cfg = {sound: !!stored.sound, prog: stored.prog !== false, bar: within(stored.bar, 1, 5, 2), ...tuning.jmc};
+const cfg = {sound: !!stored.sound, slider: stored.slider !== false, prog: stored.prog !== false, bar: within(stored.bar, 1, 5, 2), ...tuning.jmc};
 const stash = () => { for (const k in TUNING[hub]) tuning[hub][k] = cfg[k]; };
 function useHub(kind) { stash(); hub = kind; Object.assign(cfg, tuning[kind]); }
 // The JG_JMC values stay at the top level, where earlier versions stored them.
@@ -312,6 +315,7 @@ function letGo() {
 }
 function down(d, e) {
   if (held || !link || link.lost) return;
+  if (!cfg.slider) return step(d);                 // buttons only: every press is one step, however long
   lastTap = Date.now();
   const h = held = {d, at: Date.now(), x: e.clientX, y: e.clientY, y0: e.clientY, still: pos === 0, waited: Date.now() < pauseUntil, open: false, want: d / 2};
   try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
@@ -547,8 +551,12 @@ function drawSettings() {
   $('progset').replaceChildren(
     stepper('One time bar', cfg.bar, ' s', 1, 5, 1, v => cfg.bar = v),
     stepper('Hare uses speed step', cfg.hare, '', 1, 5, 1, v => cfg.hare = v));
+  $('control').value = cfg.slider ? 'slider' : 'buttons';
+  $('controlhint').textContent = cfg.slider ? 'Hold Forward or Reverse to open the slider. Letting go stops the train. A tap still changes the speed by one step.'
+                                            : 'Each press of Forward or Reverse changes the speed by one step, and the train keeps driving. Holding does nothing extra.';
   $('showprog').checked = cfg.prog; $('port').replaceChildren(...[...PORTS[hub]].map(p => new Option(p))); $('port').value = cfg.port; $('hubname').textContent = HUB_NAMES[hub]; $('swap').checked = cfg.swap; $('sound').checked = cfg.sound;
 }
+$('control').onchange = e => { cfg.slider = e.target.value === 'slider'; save(); drawSettings(); };
 $('showprog').onchange = e => { cfg.prog = e.target.checked; save(); };
 $('port').onchange = e => { cfg.port = e.target.value; save(); };
 $('swap').onchange = e => { cfg.swap = e.target.checked; save(); };

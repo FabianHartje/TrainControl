@@ -138,6 +138,21 @@ async def ending(b):
     ok('PS1 hides the button', await pg.is_visible('#drive') and not await pg.is_visible('#mode')); await a.reload(); ok('PS2, PS3 kept', await a.js('cfg.bar==2&&cfg.hare==2&&cfg.prog===false'), await a.js('[cfg.bar,cfg.hare,cfg.prog]'))
     ok('no page errors, ending', not a.errs, a.errs)
 
+async def buttons(b):
+    a = await App().open(b, prog=False); pg = a.pg; m = pg.mouse; pos = lambda: a.js('pos'); x, y = await a.mid('#fwd')
+    ok('C1 starts with the slider', await a.js('cfg.slider') is True)
+    await a.js("drawSettings();show('settings')"); await pg.select_option('#control', 'buttons'); await a.shot('10_control')
+    ok('C1 settings fit the width', await a.js('settings.scrollWidth<=innerWidth')); await pg.click('#reset'); await pg.click('#done'); n = await a.js('log.length')
+    await m.move(x, y); await m.down(); await a.wait(80); ok('C2 press is step 1 at once', await pos() == 1)
+    await a.wait(600); await m.move(x, y - 60); await a.wait(80); ok('C2 no slider on a long press or a slide', await pos() == 1 and not await pg.is_visible('#slider'))
+    await m.up(); await a.wait(500); ok('C2 keeps driving after letting go', await pos() == 1); await m.move(x, y); await m.down(); await a.wait(600); await m.up(); await a.wait(80); ok('C2 long press is one step', await pos() == 2)
+    ok('C2 never Rangiermode', [r[:2] for r in await a.runs(n)] == [[0, 0], [1, 3], [1, 20]], await a.runs(n))
+    await pg.tap('#stop'); await a.wait(80); ok('C2 Stop', await pos() == 0); await pg.tap('#rev'); await a.wait(80); ok('C2 pause after Stop', await pos() == 0)
+    await a.wait(500); await pg.tap('#rev'); await a.wait(80); ok('C2 reverse', await pos() == -1); await pg.tap('#fwd'); await a.wait(80); ok('C2 forward slows to Stop', await pos() == 0)
+    await a.reload(); await a.connect(False); ok('C3 choice is kept', await a.js('cfg.slider') is False); await a.js("useHub('lego')"); ok('C3 same for both hubs', await a.js('cfg.slider') is False); await a.js("useHub('jmc')")
+    await a.js("drawSettings();show('settings')"); await pg.select_option('#control', 'slider'); await pg.click('#done'); await a.wait(500)
+    await m.move(x, y); await m.down(); await a.wait(500); ok('C1 back to the slider', await pg.is_visible('#slider')); await m.up(); await a.wait(80); ok('C1 release stops again', await pos() == 0); ok('no page errors, buttons', not a.errs, a.errs)
+
 async def slider(b):
     a = await App().open(b, prog=False); pg = a.pg; m = pg.mouse; pos = lambda: a.js('pos'); x, y = await a.mid('#fwd')
     await m.move(x, y); await m.down(); await a.wait(150); ok('H1 creeps from the first touch, no slider yet', await pos() == .5 and not await pg.is_visible('#slider')); await a.wait(350); ok('H1 slider opens', await pg.is_visible('#slider') and await pos() == .5)
@@ -163,6 +178,6 @@ async def sizes(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for group in ((building, running, turning), (joining, ending, slider), (sizes,)): await asyncio.gather(*(t(b) for t in group))
+        for group in ((building, running, turning), (joining, ending, slider, buttons), (sizes,)): await asyncio.gather(*(t(b) for t in group))
         print('Screenshots in', OUT); await b.close()
 if __name__ == '__main__': asyncio.run(main())

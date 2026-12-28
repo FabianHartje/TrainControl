@@ -36,6 +36,7 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 
 ## Status
 
+- Version 10 adds the parent setting "Drive with": Slider (the default) or Buttons, which turns the hold slider off (`cfg.slider`). It is shared by both kinds of hub.
 - Version 9 gives each kind of hub its own connect button and adds the LEGO starting push.
 - Version 8 adds the LEGO Powered Up hub. Each kind of hub has its own speeds, port and direction (`TUNING`).
 - Version 7 adds the program view and the hold slider. Neither has been tried on the real train yet.

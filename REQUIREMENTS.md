@@ -92,6 +92,13 @@ Holding Forward or Reverse opens a slider next to the finger. Sliding up drives 
 - Between forwards and backwards the app still sends Stop for 0.5 seconds. This protects the motor and is the only delay.
 - The slider appears on the side away from the finger. Touches pass through it, so Stop always works while it is open.
 
+### Slider or buttons
+
+A parent chooses how the train is driven, with “Drive with” at the top of the settings.
+
+- **Slider**, the default: taps and the hold slider, as described above.
+- **Buttons:** every press of Forward or Reverse is one step at once, however long it lasts. The slider never opens, and the train keeps driving after the finger lifts. Rangiermode is then only used by the snail in a program.
+
 ### Rangiermode
 
 Rangiermode is the slowest position on the slider. The motor gets short pushes at low power with pauses between them, so the average speed can fall below the hub’s own minimum.
@@ -117,6 +124,9 @@ Rangiermode is the slowest position on the slider. The motor gets short pushes a
 | H3 | Sliding past the middle reverses, with 0.5 seconds of Stop first. | Must |
 | H4 | Letting go stops the train. So does losing the touch, the connection or the screen. | Must |
 | H5 | Stop ends the slider, even with the finger still down. | Must |
+| C1 | A parent can switch between Slider and Buttons. Slider is the default. | Must |
+| C2 | With Buttons, a press of any length is one step, sent at once, and the slider never opens. | Must |
+| C3 | The choice is kept on the phone and is the same for both kinds of hub. | Must |
 
 ### Safety
 

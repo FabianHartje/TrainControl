@@ -14,7 +14,7 @@ A child who can’t read should be able to drive the train, and stop it, without
 
 ### Principles
 
-1. **Stop always wins.** It is the tallest button, in the middle, always visible and never disabled.
+1. **Stop always wins.** With the buttons it is the tallest, in the middle, always visible and never disabled. With the slider, letting go is Stop.
 2. **No reading needed.** Shape, colour and position carry the meaning. Words appear only for parents.
 3. **One tap, one step.** Tapping is enough to do everything. Holding a direction button adds Rangiermode, and the slider and the program view add dragging, but tapping works there too.
 4. **Show what the train was told.** The lit dots always match the last command the hub accepted.
@@ -87,15 +87,16 @@ This also lets a child slow down gently without stopping. After any stop, the ap
 A picture button in the driving screen’s top bar switches between two ways to drive. Like the program button, it shows what a tap changes to: two stacked blocks for buttons, a track with a knob for the slider.
 
 - **Buttons**, the default: Forward, Stop and Reverse, as in the table above. Holding Forward or Reverse for 0.35 seconds or longer from standstill drives in Rangiermode until the finger lifts, then the train stops. While the train is moving, a press of any length is one step.
-- **Slider:** one tall slider takes the place of Forward and Reverse, with Stop beside it.
+- **Slider:** one large slider takes the place of all three buttons. Letting go stops the train, so this screen needs no Stop button.
 
 ![Slider](images/slider-screen.png)
 
 - The slider has 13 positions: Stop in the middle, then Rangiermode and the five speed steps in each direction. Up is forwards, down is backwards.
-- Dragging the knob or tapping a mark changes the speed at once. The train keeps that speed after the finger lifts.
+- Dragging the knob or touching a mark changes the speed at once.
+- Letting go springs the knob back to the middle and stops the train at once. So does losing the touch.
 - Between forwards and backwards the app still sends Stop for 0.5 seconds. This protects the motor.
 - The knob shows where the slider is set. The bright marks show the last command the hub accepted.
-- Every stop puts the knob back in the middle.
+- Every other stop, such as a lost connection, also puts the knob back. A finger that is still down then does nothing until it touches again.
 
 ### Rangiermode
 
@@ -112,20 +113,20 @@ Rangiermode is the slowest way to drive: a long press on the buttons, or the fir
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| D1 | The driving view has only Forward, Stop and Reverse, or the slider and Stop. Two picture buttons in the top bar open the program view and switch between slider and buttons. | Must |
+| D1 | The driving view has only Forward, Stop and Reverse, or only the slider. Two picture buttons in the top bar open the program view and switch between slider and buttons. | Must |
 | D2 | Taps follow the table in Controls and behaviour. | Must |
 | D3 | No setting, tap or error can send a speed above 30% (76 of 255) on a JG_JMC hub, or above 50% on a LEGO hub. The limit is checked again just before each command is sent. | Must |
 | D4 | The dots show the current step within 100 ms of the hub accepting it. | Must |
 | D5 | The app starts at Stop every time it opens or connects. | Must |
-| H1 | The slider replaces Forward and Reverse on the screen, and Stop stays visible beside it. Taking hold of the knob changes nothing by itself. | Must |
+| H1 | The slider replaces Forward, Stop and Reverse on the screen. Taking hold of the knob changes nothing by itself. | Must |
 | H2 | Sliding up is faster forwards and sliding down is slower, sent to the hub at once. The ends are step 5 in each direction. | Must |
 | H3 | Sliding past the middle reverses, with 0.5 seconds of Stop first. | Must |
-| H4 | The train keeps its speed when the finger lifts. Losing the connection or the screen stops it. | Must |
-| H5 | Stop also works with a finger on the slider, and puts the knob in the middle. That finger then does nothing until it touches again. | Must |
+| H4 | Letting go stops the train and puts the knob in the middle. So does losing the touch, the connection or the screen. | Must |
+| H5 | After any stop, a finger still on the slider does nothing until it touches again. | Must |
 | C1 | A child can switch between buttons and slider with one tap on the driving screen. Buttons are the default. | Must |
 | C2 | With the buttons, a long press from standstill is Rangiermode, and letting go stops the train. | Must |
 | C3 | The choice is kept on the phone and is the same for both kinds of hub. | Must |
-| C4 | Switching keeps a driving train at its speed. In Rangiermode, or with a finger on the controls, the train stops. | Must |
+| C4 | Switching stops the train. | Must |
 
 ### Safety
 
@@ -234,7 +235,7 @@ The first version is ready when all of these pass with the real train on the tra
 - [ ] With all steps set to the maximum, no command sent has a speed above 76.
 - [ ] Locking the phone while driving stops the train. Repeat 10 times and note any failure.
 - [ ] Walking out of range shows the red screen. On return, the train stops and stays stopped.
-- [ ] The slider drives faster, slower and backwards, and the train keeps its speed after letting go.
+- [ ] The slider drives faster, slower and backwards, and letting go stops the train.
 - [ ] Holding Forward or Reverse from standstill drives in Rangiermode, and letting go stops the train.
 - [ ] A LEGO train connects, starts at step 1, gets faster up to step 5 and stops from every step in both directions.
 - [ ] A child can start, slow and stop the train without being told how.

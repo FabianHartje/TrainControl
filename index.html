@@ -39,15 +39,14 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #stop{background:none;padding:0}
 #stop svg{height:100%;max-width:100%}
 
-#drive.lever{grid-template:44px minmax(0,1fr)/minmax(0,2fr) minmax(0,3fr)}
-#drive.lever .bar{grid-column:1/-1}
-#slider{--pad:52px;position:relative;touch-action:none;cursor:pointer;border-radius:28px;min-height:0;background:linear-gradient(var(--go) 50%,var(--rev) 50%)}
+#drive.lever{grid-template-rows:44px minmax(0,1fr)}
+#slider{--pad:62px;position:relative;touch-action:none;cursor:pointer;border-radius:28px;min-height:0;background:linear-gradient(var(--go) 50%,var(--rev) 50%)}
 #slider i,#slider b{position:absolute;left:50%;top:calc(var(--pad) + (100% - 2*var(--pad))*var(--at));transform:translate(-50%,-50%);pointer-events:none}
 #slider i{height:8px;border-radius:4px;background:#fff;opacity:.45}
 #slider i.on,#slider i.z{opacity:1}
-#slider b{width:84px;height:84px;border-radius:50%;background:#fff;border:5px solid var(--ink);display:grid;place-items:center;transition:top .12s}
+#slider b{width:104px;height:104px;border-radius:50%;background:#fff;border:5px solid var(--ink);display:grid;place-items:center;transition:top .12s}
 #slider b.drag{transition:none}
-#slider b svg{width:44px;height:44px}
+#slider b svg{width:54px;height:54px}
 .creep i.on{animation:creep .6s infinite}
 
 .center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
@@ -333,7 +332,7 @@ function up(d) {
   if (h.waited || (pos !== 0 && pos !== d / 2)) { if (pos === d / 2) setPos(0); return; }
   setPos(d); feedback(560, .05, 15);
 }
-// The slider takes the place of Forward and Reverse. The train keeps the speed the knob is left at.
+// The slider takes the place of all three buttons. Letting go springs it back to the middle and stops the train.
 const LEVELS = [-5, -4, -3, -2, -1, -.5, 0, .5, 1, 2, 3, 4, 5], KNOB = {
   f: '<path d="M12 4 21 19H3Z" fill="#1B7F4B"/>', z: '<rect x="4" y="4" width="16" height="16" rx="2" fill="#C62828"/>', r: '<path d="M12 20 3 5H21Z" fill="#1D5FA8"/>'};
 let aim = 0, aimTimer;   // the position the slider is set to, and the wait before a start
@@ -363,7 +362,9 @@ function railAt(y) {     // 0 is the top mark, 1 the bottom mark
   return (y - r.top - pad) / (r.height - 2 * pad);
 }
 function slide(y) { grip.at = Math.max(0, Math.min(1, railAt(y) - grip.off)); aimAt(Math.round((1 - grip.at) * 12)); }
+function release() { lastTap = Date.now(); if (pos) feedback(180, .05, 15); setPos(0); }
 rail.addEventListener('pointerdown', e => {
+  if (grip && e.isPrimary) setPos(0);              // its end was missed: no other finger is down
   if (e.button || grip || !link || link.lost) return;
   const k = rail.lastChild.getBoundingClientRect(), on = Math.abs(e.clientY - k.top - k.height / 2) <= k.height / 2;
   grip = {pid: e.pointerId, off: on ? railAt(e.clientY) - 1 + LEVELS.indexOf(aim) / 12 : 0, at: 0};   // taking the knob doesn't move it
@@ -372,11 +373,12 @@ rail.addEventListener('pointerdown', e => {
 });
 rail.addEventListener('pointermove', e => { if (grip && grip.pid === e.pointerId) slide(e.clientY); });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
-  rail.addEventListener(t, e => { if (grip && grip.pid === e.pointerId) { grip = null; lastTap = Date.now(); drawKnob(); } });
+  rail.addEventListener(t, e => { if (grip && grip.pid === e.pointerId) release(); });
 rail.addEventListener('keydown', e => {
   const by = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1}[e.key];
   if (by && !grip && link && !link.lost) { e.preventDefault(); aimAt(LEVELS.indexOf(aim) + by); }
 });
+for (const t of ['keyup', 'blur']) rail.addEventListener(t, () => { if (aim && !grip) release(); });
 drawKnob();
 function halt() { lastTap = Date.now(); dropDrag(); setPos(0); feedback(180, .18, 80); }
 
@@ -676,7 +678,7 @@ const BUTTONS_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden
 function drawControl() {
   $('control').hidden = view === 'prog';
   $('drive').classList.toggle('lever', cfg.lever);
-  $('fwd').hidden = $('rev').hidden = cfg.lever; $('slider').hidden = !cfg.lever;
+  $('fwd').hidden = $('stop').hidden = $('rev').hidden = cfg.lever; $('slider').hidden = !cfg.lever;
   $('control').innerHTML = cfg.lever ? BUTTONS_SVG : SLIDER_SVG;
   $('control').setAttribute('aria-label', cfg.lever ? 'Drive with buttons' : 'Drive with the slider');
 }
@@ -693,12 +695,8 @@ const edit = f => { if (!busy()) change(steps.map(s => s.id === sel ? {...s, ...
 function add(kind) { if (!busy() && steps.length < MAX_STEPS) { change([...steps, newStep(kind)]); feedback(520, .05, 15); } }
 function select(id) { if (!busy()) { sel = sel === id ? null : id; draw(); } }
 $('mode').onclick = () => { if (drag && drag.live) return; sel = null; setPos(0); setView(view === 'prog' ? 'drive' : 'prog'); $('mode').focus({preventScroll: true}); };
-// A driving train keeps its speed. Rangiermode ends, because with the buttons it only lasts while one is held.
-$('control').onclick = () => {
-  lastTap = Date.now();
-  if (held || grip || Math.abs(pos) === .5) setPos(0);
-  letGo(); cfg.lever = !cfg.lever; aim = pos; save(); drawControl(); drawKnob(); feedback(520, .05, 15);
-};
+// Switching stops the train, because the slider only drives while a finger is on it.
+$('control').onclick = () => { lastTap = Date.now(); setPos(0); cfg.lever = !cfg.lever; save(); drawControl(); feedback(520, .05, 15); };
 $('repeat').onclick = () => { if (busy()) return; repeat = !repeat; keep(); draw(); };
 $('less').onclick = () => edit(s => ({bars: Math.max(1, s.bars - 1)}));
 $('more').onclick = () => edit(s => ({bars: Math.min(5, s.bars + 1)}));

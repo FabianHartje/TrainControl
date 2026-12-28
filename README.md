@@ -20,7 +20,7 @@ A one-screen web app that lets children drive a brick train at low speed. It wor
 | Stopped | Hold Forward or Reverse | Rangiermode, the slowest speed. Letting go stops |
 | Any | Tap Stop | Stops |
 
-The second button at the top left switches between these buttons and a slider. Its picture shows what a tap changes to. The slider replaces Forward and Reverse: up is forwards, down is backwards, and the train keeps the speed it is left at.
+The second button at the top left switches between these buttons and a slider. Its picture shows what a tap changes to. The slider replaces all three buttons: up is forwards, down is backwards, and letting go springs it back to the middle and stops the train.
 
 ![Slider](images/slider-screen.png)
 

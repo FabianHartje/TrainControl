@@ -143,35 +143,35 @@ async def buttons(b):
     ok('C1 starts with the buttons', await a.js('cfg.lever') is False and await pg.is_visible('#fwd') and not await pg.is_visible('#slider'))
     await m.move(x, y); await m.down(); await a.wait(600); ok('C2 long press is Rangiermode', await pos() == .5 and await pg.is_visible('#rang')); await m.move(x, y - 50); await a.wait(80); ok('C2 sliding changes nothing', await pos() == .5 and not await pg.is_visible('#slider'))
     await m.up(); await a.wait(80); ok('C2 release stops', await pos() == 0); await a.wait(500); await pg.tap('#fwd'); await a.wait(80); ok('C2 tap keeps driving', await pos() == 1)
-    await pg.tap('#fwd'); await pg.tap('#control'); await a.wait(100)
-    ok('C4 switching keeps the speed', await pos() == 2 and await a.js('aim') == 2 and await a.js("rail.querySelectorAll('i.on').length") == 3)
-    ok('C1 slider replaces the buttons', await pg.is_visible('#slider') and await pg.is_visible('#stop') and not await pg.is_visible('#fwd') and not await pg.is_visible('#rev')); await a.shot('10_slider')
-    await pg.tap('#control'); await a.wait(80); ok('C4 and back', await pos() == 2 and await pg.is_visible('#fwd')); await pg.tap('#fwd'); await a.wait(80); ok('C4 buttons go on from there', await pos() == 3)
+    await pg.tap('#control'); await a.wait(100); ok('C4 switching stops', await pos() == 0 and await a.js('aim') == 0)
+    ok('C1 slider replaces all three buttons', await pg.is_visible('#slider') and not any([await pg.is_visible(i) for i in ('#fwd', '#stop', '#rev')])); await pg.tap('#control'); await a.wait(80); ok('C1 and back', all([await pg.is_visible(i) for i in ('#fwd', '#stop', '#rev')]))
     await pg.tap('#control'); await a.reload(); await a.connect(False); ok('C3 choice is kept', await pg.is_visible('#slider') and await pos() == 0); await a.js("useHub('lego')"); ok('C3 same for both hubs', await a.js('cfg.lever') is True); await a.js("useHub('jmc')")
     for w, h in ((375, 553), (320, 480), (430, 800), (768, 900)):
         await pg.set_viewport_size(dict(width=w, height=h)); await a.js('rang.hidden=false'); await a.shot(f'12_slider_{w}'); ok(f'slider screen fits {w}', not await a.js(LAYOUT) and await a.js('bar.scrollWidth<=bar.clientWidth'), await a.js(LAYOUT))
     await pg.tap('#mode'); ok('C1 not in the program view', not await pg.is_visible('#control')); ok('no page errors, buttons', not a.errs, a.errs)
 
 async def slider(b):
-    a = await App().open(b, prog=False, lever=True); pg = a.pg; m = pg.mouse; pos = lambda: a.js('pos'); x, _ = await a.mid('#slider')
-    r = await pg.locator('#slider').bounding_box(); ys = [r['y'] + 52 + (r['height'] - 104) * (12 - i) / 12 for i in range(13)]; aim = lambda: a.js('aim')
-    await m.move(x, ys[6] + 25); await m.down(); await a.wait(80); ok('H1 taking the knob does nothing', await pos() == 0 and await aim() == 0); await m.move(x, ys[7] + 25); await a.wait(80); ok('H1 first mark is Rangiermode', await pos() == .5 and await pg.is_visible('#rang')); seen = []
+    a = await App().open(b, prog=False, lever=True); pg = a.pg; m = pg.mouse; pos = lambda: a.js('pos'); aim = lambda: a.js('aim'); x, _ = await a.mid('#slider')
+    r = await pg.locator('#slider').bounding_box(); ys = [r['y'] + 62 + (r['height'] - 124) * (12 - i) / 12 for i in range(13)]
+    await a.shot('9_slider_stop'); await m.move(x, ys[6] + 25); await m.down(); await a.wait(80); ok('H1 taking the knob does nothing', await pos() == 0 and await aim() == 0); await m.move(x, ys[7] + 25); await a.wait(80); ok('H1 first mark is Rangiermode', await pos() == .5 and await pg.is_visible('#rang')); seen = []
     for i in range(8, 13): await m.move(x, ys[i] + 25); await a.wait(80); seen.append((await pos(), (await a.runs())[-1][:2]))
     ok('H2 up is faster at once', seen == [(i, [1, v]) for i, v in zip(range(1, 6), (3, 20, 38, 59, 76))], seen); await m.move(x, 2); await a.wait(60); ok('H2 stops at step 5', await pos() == 5)
-    await m.move(x, ys[9] + 25); await a.wait(80); ok('H2 down is slower at once', await pos() == 2); await m.up(); n = await a.js('log.length'); await a.wait(700); ok('H4 keeps the speed after letting go', await pos() == 2 and all(q[:2] == [1, 20] for q in await a.runs(n)))
-    n = await a.js('log.length'); await pg.touchscreen.tap(x, ys[3]); await a.wait(80); ok('H3 stops before turning', await pos() == 0 and await aim() == -2); await a.wait(600); ok('H3 then reverses, also after a tap', await pos() == -2)
+    await m.move(x, ys[9] + 25); await a.wait(250); ok('H2 down is slower at once', await pos() == 2 and await a.js("rail.querySelectorAll('i.on').length") == 3); await a.shot('10_slider'); n = await a.js('log.length')
+    await m.move(x, ys[3] + 25); await a.wait(80); ok('H3 stops before turning', await pos() == 0 and await aim() == -2); await a.wait(600); ok('H3 then reverses', await pos() == -2)
     z = await a.runs(n); k = [i for i, q in enumerate(z) if q[0] == 0]; ok('H3 half a second of Stop', len(k) == 1 and z[k[0] + 1][2] - z[k[0]][2] >= 430, [q[:2] for q in z])
-    await pg.touchscreen.tap(x, ys[6]); await a.wait(80); ok('H3 middle is Stop', await pos() == 0); n = await a.js('log.length'); await a.wait(700); ok('stays stopped', all(q[0] == 0 for q in await a.runs(n)))
-    await m.move(x, ys[6]); await m.down(); await m.move(x, ys[0]); await a.wait(80); ok('H2 reverse to step 5', await pos() == -5)
-    stop = "document.getElementById('stop').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:77}))"
-    await a.js(stop); await a.wait(80); ok('H5 Stop beats the slider', await pos() == 0 and await aim() == 0); await m.move(x, ys[2]); await a.wait(700); ok('H5 finger still down does nothing', await pos() == 0 and await aim() == 0); await m.up()
-    await pg.touchscreen.tap(x, ys[10]); await a.wait(60); await pg.touchscreen.tap(x, ys[2]); await a.wait(60); await pg.tap('#stop'); await a.wait(700); ok('H5 Stop also ends a waiting start', await pos() == 0 and await aim() == 0)
-    await pg.focus('#slider'); await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('ArrowUp'); await a.wait(80); ok('Q4 arrow keys', await pos() == 1 and await pg.get_attribute('#slider', 'aria-valuetext') == 'Forward, step 1')
-    await m.move(x, ys[8]); await m.down(); await a.js("window.dispatchEvent(new Event('blur'))"); ok('H4 losing the screen stops', await pos() == 0); await m.up(); await a.wait(600)
-    await pg.touchscreen.tap(x, ys[7]); await a.wait(80); await pg.tap('#control'); await a.wait(80); ok('C4 Rangiermode ends on switching', await pos() == 0 and await pg.is_visible('#fwd')); await pg.tap('#control'); await a.wait(500)
-    await pg.touchscreen.tap(x, ys[10]); await a.wait(80); await a.js('lastTap=Date.now()-6*60e3'); await a.wait(400); ok('S6 idle stops and centres the knob', await pos() == 0 and await aim() == 0); await a.wait(500)
-    await pg.touchscreen.tap(x, ys[10]); await a.wait(80); await a.js("fail=true;dev.gatt.connected=false;dev.dispatchEvent(new Event('gattserverdisconnected'))"); await a.wait(100); ok('lost shows the red screen', await pg.is_visible('#lost'))
-    await a.js('fail=false'); await a.wait(1500); ok('reconnect stays stopped', await pos() == 0 and await aim() == 0 and await pg.is_visible('#slider')); ok('no page errors, slider', not a.errs, a.errs)
+    await m.move(x, 552); await a.wait(80); ok('H2 reverse to step 5', await pos() == -5); await m.move(x, ys[6] + 25); await a.wait(80); ok('H3 middle is Stop', await pos() == 0); await a.wait(500); await m.move(x, ys[10] + 25); await a.wait(80); ok('drives again', await pos() == 3)
+    await a.js('window.T=now()'); await m.up(); await a.wait(100); ok('H4 release stops', await pos() == 0 and await aim() == 0); t = await a.js('log.find(e=>e[0]>T+31&&e[1][5]===0)[0]-T'); ok('H4 at once', t < 120, t)
+    n = await a.js('log.length'); await m.move(x, ys[12]); await a.wait(700); ok('H4 stays stopped', await pos() == 0 and all(q[0] == 0 for q in await a.runs(n)))
+    await m.move(x, ys[10]); await m.down(); await a.wait(80); ok('touching a mark drives there', await pos() == 3); await m.move(x, ys[2]); await a.wait(60); await m.up(); await a.wait(700); ok('H4 release also ends a waiting start', await pos() == 0 and await aim() == 0)
+    for end in ('pointercancel', 'lostpointercapture'):
+        await m.move(x, ys[9]); await m.down(); await a.wait(80); on = await pos(); await a.js(f"rail.dispatchEvent(new PointerEvent('{end}',{{pointerId:grip.pid}}))"); ok(f'H4 {end} stops', on == 2 and await pos() == 0); await m.up(); await a.wait(600)
+    await m.move(x, ys[9]); await m.down(); await a.wait(80); await a.js("rail.dispatchEvent(new PointerEvent('pointerdown',{pointerId:77,clientY:%f}))" % ys[1]); ok('a second finger changes nothing', await pos() == 2); await a.js("rail.dispatchEvent(new PointerEvent('pointerup',{pointerId:77}))"); ok('nor does lifting it', await pos() == 2)
+    await a.js("rail.dispatchEvent(new PointerEvent('pointerdown',{pointerId:78,isPrimary:true,clientY:%f}))" % ys[6]); ok('H4 a new touch recovers from a missed release', await pos() == 0 and await a.js('grip.pid') == 78); await a.js("rail.dispatchEvent(new PointerEvent('pointerup',{pointerId:78}))"); await m.up(); await a.wait(600)
+    await pg.focus('#slider'); await pg.keyboard.down('ArrowUp'); await pg.keyboard.down('ArrowUp'); await a.wait(80); ok('Q4 arrow keys', await pos() == 1 and await pg.get_attribute('#slider', 'aria-valuetext') == 'Forward, step 1'); await pg.keyboard.up('ArrowUp'); ok('H4 releasing the key stops', await pos() == 0); await a.wait(600)
+    await m.move(x, ys[8]); await m.down(); await a.wait(80); on = await pos(); await a.js("window.dispatchEvent(new Event('blur'))"); ok('H4 losing the screen stops', on == 1 and await pos() == 0); await m.move(x, ys[11]); await a.wait(700); ok('H4 finger still down does nothing', await pos() == 0); await m.up()
+    await m.move(x, ys[10]); await m.down(); await a.wait(80); await a.js('lastTap=Date.now()-6*60e3'); await a.wait(400); ok('S6 idle stops and centres the knob', await pos() == 0 and await aim() == 0); await m.up(); await a.wait(600)
+    await m.down(); await a.wait(80); await a.js("fail=true;dev.gatt.connected=false;dev.dispatchEvent(new Event('gattserverdisconnected'))"); await a.wait(100); ok('lost shows the red screen', await pg.is_visible('#lost'))
+    await a.js('fail=false'); await a.wait(1500); ok('reconnect stays stopped', await pos() == 0 and await aim() == 0 and await pg.is_visible('#slider')); await m.up(); ok('no page errors, slider', not a.errs, a.errs)
 
 async def sizes(b):
     for size in ((375, 553), (320, 480), (320, 553), (390, 700), (430, 800), (768, 900)):

@@ -10,7 +10,7 @@ const ch=(u)=>{const t=new EventTarget();t.startNotifications=async()=>{window.n
  t.writeValueWithResponse=async b=>{if(window.busy)throw Error('busy');window.busy=true;await new Promise(r=>setTimeout(r,30));window.busy=false;if(window.fail||!dev.gatt.connected)throw Error('x');log.push([now(),[...b]])};return t};
 const dev=new EventTarget();dev.name='JG_JMC-7034';
 dev.gatt={connected:false,async connect(){if(window.fail)throw Error('range');this.connected=true;return{getPrimaryService:async()=>({getCharacteristic:async u=>ch(u)})}},disconnect(){this.connected=false}};
-window.dev=dev;Object.defineProperty(navigator,'bluetooth',{value:{requestDevice:async()=>dev}});
+window.dev=dev;Object.defineProperty(navigator,'bluetooth',{value:{requestDevice:async o=>{window.asked=o;return dev}}});
 """
 def ok(n,c,x=''): print('PASS' if c else 'FAIL',n,x)
 async def main():
@@ -19,9 +19,10 @@ async def main():
         c=await b.new_context(viewport=dict(width=375,height=553),device_scale_factor=2,has_touch=True)
         pg=await c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.add_init_script(FAKE); await pg.goto(APP)
-        ok('version',await pg.inner_text('#home .ver')=='Version 8 · 28 Dec 2026')
+        ok('version',await pg.inner_text('#home .ver')=='Version 9 · 28 Dec 2026')
         await pg.screenshot(path=f'{OUT}/s_home.png')
         await pg.tap('#connect'); await pg.wait_for_selector('#drive:not([hidden])')
+        ok('asks by name only',await pg.evaluate('JSON.stringify(asked.filters)')=='[{"namePrefix":"JG_JMC"}]')
         L=lambda: pg.evaluate('log.map(x=>x[1])')
         last=lambda: pg.evaluate("log.at(-1)[1].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()")
         dots=lambda: pg.evaluate("[document.querySelectorAll('#fwd .on').length,document.querySelectorAll('#rev .on').length]")
@@ -44,7 +45,7 @@ async def main():
         await pg.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true})")
         await pg.wait_for_timeout(500)
         await pg.set_viewport_size(dict(width=320,height=480)); await pg.evaluate("rang.hidden=false")
-        ok('v8 by gear, no battery',await pg.evaluate("(()=>{const a=v.getBoundingClientRect(),g=gear.getBoundingClientRect();return v.textContent=='v8'&&a.width>0&&g.left-a.right<12&&g.right<=320&&!document.getElementById('batt')})()"))
+        ok('v9 by gear, no battery',await pg.evaluate("(()=>{const a=v.getBoundingClientRect(),g=gear.getBoundingClientRect();return v.textContent=='v9'&&a.width>0&&g.left-a.right<12&&g.right<=320&&!document.getElementById('batt')})()"))
         await pg.screenshot(path=f'{OUT}/s_v.png',clip=dict(x=0,y=0,width=320,height=80)); await pg.evaluate("rang.hidden=true"); await pg.set_viewport_size(dict(width=375,height=553))
         # loss
         await pg.tap('#fwd'); await pg.tap('#fwd'); await pg.wait_for_timeout(150)

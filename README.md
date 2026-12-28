@@ -11,7 +11,7 @@ A one-screen web app that lets children drive a brick train at low speed. It wor
 
 1. Host `index.html` on an https address, for example with GitHub Pages.
 2. Open the page in **Bluefy** on an iPhone, or in **Chrome** on Android or a computer. Safari and Chrome on an iPhone can't use Bluetooth.
-3. Close the XP Block or LEGO app, switch the hub on and tap **Connect train**. With a LEGO hub, leave the LEGO remote off.
+3. Close the XP Block or LEGO app, switch the hub on and tap **Connect XP Block train** or **Connect LEGO train**. With a LEGO hub, leave the LEGO remote off.
 
 | Train is | Do this | Result |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Hold the gear for 3 seconds to open the parent settings: speed steps, program, R
 
 The hub may keep the motor running if the Bluetooth connection drops. The app sends Stop whenever it can, but it can't guarantee it. Keep the hub's power button within reach.
 
-The app never sends more than 30% power: 76 of 255 to a JG_JMC hub, 30 of 100 to a LEGO hub.
+The app never sends more than 30% power (76 of 255) to a JG_JMC hub, or more than 50% to a LEGO hub.
 
 ## Update it
 

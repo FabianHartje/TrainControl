@@ -4,7 +4,7 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 
 ## Rules
 
-- Never send more than 30% to the motor: 76 of 255 on the JG_JMC hub, 30 of 100 on the LEGO hub. `MAX_BYTE` and `MAX_PERCENT` enforce this just before each command is sent.
+- Never send more than 76 of 255 (30%) to the JG_JMC hub, or more than 50% to the LEGO hub. The user raised the LEGO limit from 30% on 28 December 2026. `MAX_BYTE` and `MAX_PERCENT` enforce this just before each command is sent.
 - Stop always wins: it is sent ahead of everything else and must work from every state.
 - Raise `VERSION` in `index.html` with every change, and tell the user which number to look for.
 - Run `python tests/test_app.py`, `python tests/test_program.py` and `python tests/test_lego.py` before every push. Every line must say PASS.
@@ -23,8 +23,10 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 
 - LEGO Powered Up hub 88009, found by its service `00001623-…`, not by name. One characteristic, `00001624-…`, takes writes without response and sends notifications.
 - The app asks for a report (`0x82`) on every motor command and treats it as the hub's confirmation. See `openLego`.
-- Bluefy is reported not to support `manufacturerData` filters, so the picker can also list other LEGO hubs and the LEGO remote.
-- Not tried on a real LEGO hub. The default speeds (18 to 30%), which way is forward, and what the motor does when the connection drops are all unknown.
+- Bluefy is reported not to support `manufacturerData` filters, so the LEGO picker can also list other LEGO hubs and the LEGO remote.
+- The two kinds of hub have separate connect buttons. Version 8 used one picker with both filters, and the JG_JMC train was reported as no longer supported. The likely cause, not confirmed, is that Bluefy then searches by service only.
+- A LEGO train starts with a short push of at least `START_PERCENT`.
+- Not tried on a real LEGO hub. The default speeds (25 to 50%), which way is forward, and what the motor does when the connection drops are all unknown.
 
 ## Tested on the real JG_JMC hub (27 December 2026)
 
@@ -34,6 +36,7 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 
 ## Status
 
+- Version 9 gives each kind of hub its own connect button and adds the LEGO starting push.
 - Version 8 adds the LEGO Powered Up hub. Each kind of hub has its own speeds, port and direction (`TUNING`).
 - Version 7 adds the program view and the hold slider. Neither has been tried on the real train yet.
 - The step runner only picks the wanted position. The one send loop stays the only place that writes to the hub.

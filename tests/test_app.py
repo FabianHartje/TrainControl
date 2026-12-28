@@ -2,7 +2,8 @@
 import asyncio, tempfile
 from pathlib import Path
 from playwright.async_api import async_playwright
-APP = (Path(__file__).resolve().parent.parent / 'index.html').as_uri()
+HTML = (Path(__file__).resolve().parent.parent / 'index.html').read_text(encoding='utf-8')
+APP = 'https://train.test/'   # a web address, because stored values on file:// pages can get lost on a reload
 OUT = tempfile.mkdtemp(prefix='train-')
 FAKE = """
 window.log=[];window.fail=false;window.now=()=>performance.now();
@@ -18,8 +19,9 @@ async def main():
         b=await p.chromium.launch()
         c=await b.new_context(viewport=dict(width=375,height=553),device_scale_factor=2,has_touch=True)
         pg=await c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-        await pg.add_init_script(FAKE); await pg.goto(APP)
-        ok('version',await pg.inner_text('#home .ver')=='Version 9 · 28 Dec 2026')
+        await pg.add_init_script(FAKE)
+        await pg.route(APP, lambda r: r.fulfill(body=HTML, content_type='text/html; charset=utf-8')); await pg.goto(APP)
+        ok('version',await pg.inner_text('#home .ver')=='Version 10 · 28 Dec 2026')
         await pg.screenshot(path=f'{OUT}/s_home.png')
         await pg.tap('#connect'); await pg.wait_for_selector('#drive:not([hidden])')
         ok('asks by name only',await pg.evaluate('JSON.stringify(asked.filters)')=='[{"namePrefix":"JG_JMC"}]')
@@ -45,7 +47,7 @@ async def main():
         await pg.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true})")
         await pg.wait_for_timeout(500)
         await pg.set_viewport_size(dict(width=320,height=480)); await pg.evaluate("rang.hidden=false")
-        ok('v9 by gear, no battery',await pg.evaluate("(()=>{const a=v.getBoundingClientRect(),g=gear.getBoundingClientRect();return v.textContent=='v9'&&a.width>0&&g.left-a.right<12&&g.right<=320&&!document.getElementById('batt')})()"))
+        ok('v10 by gear, no battery',await pg.evaluate("(()=>{const a=v.getBoundingClientRect(),g=gear.getBoundingClientRect();return v.textContent=='v10'&&a.width>0&&g.left-a.right<12&&g.right<=320&&!document.getElementById('batt')})()"))
         await pg.screenshot(path=f'{OUT}/s_v.png',clip=dict(x=0,y=0,width=320,height=80)); await pg.evaluate("rang.hidden=true"); await pg.set_viewport_size(dict(width=375,height=553))
         # loss
         await pg.tap('#fwd'); await pg.tap('#fwd'); await pg.wait_for_timeout(150)

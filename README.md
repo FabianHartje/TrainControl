@@ -20,6 +20,8 @@ A one-screen web app that lets children drive a brick train at low speed. It wor
 | Any | Hold Forward or Reverse | Opens a slider: up is faster forwards, down is slower and then backwards. Letting go stops |
 | Any | Tap Stop | Stops |
 
+The second button at the top left switches between slider and buttons. Its picture shows what a tap changes to. With buttons, holding does nothing extra: each press is one step, and the train keeps driving after you let go.
+
 The button at the top left opens the **program view**. Children drag blocks for Forward, Reverse and Wait onto a track, and Go runs them in order. Tap a block on the track to change its time or speed, or to remove it.
 
 ![Program view](images/program-view.png)

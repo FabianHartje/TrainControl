@@ -138,6 +138,24 @@ async def ending(b):
     ok('PS1 hides the button', await pg.is_visible('#drive') and not await pg.is_visible('#mode')); await a.reload(); ok('PS2, PS3 kept', await a.js('cfg.bar==2&&cfg.hare==2&&cfg.prog===false'), await a.js('[cfg.bar,cfg.hare,cfg.prog]'))
     ok('no page errors, ending', not a.errs, a.errs)
 
+async def buttons(b):
+    a = await App().open(b, prog=False); pg = a.pg; m = pg.mouse; pos = lambda: a.js('pos'); x, y = await a.mid('#fwd')
+    ok('C1 starts with the slider', await a.js('cfg.slider') is True)
+    await a.shot('10_slider_mode'); await pg.tap('#control'); await a.shot('11_buttons_mode'); ok('C1 label shows the other way', await pg.get_attribute('#control', 'aria-label') == 'Drive with the slider'); n = await a.js('log.length')
+    await m.move(x, y); await m.down(); await a.wait(80); ok('C2 press is step 1 at once', await pos() == 1)
+    await a.wait(600); await m.move(x, y - 60); await a.wait(80); ok('C2 no slider on a long press or a slide', await pos() == 1 and not await pg.is_visible('#slider'))
+    await m.up(); await a.wait(500); ok('C2 keeps driving after letting go', await pos() == 1); await m.move(x, y); await m.down(); await a.wait(600); await m.up(); await a.wait(80); ok('C2 long press is one step', await pos() == 2)
+    ok('C2 never Rangiermode', [r[:2] for r in await a.runs(n)][-2:] == [[1, 3], [1, 20]] and all(r[0] == 0 for r in (await a.runs(n))[:-2]), await a.runs(n))
+    await pg.tap('#stop'); await a.wait(80); ok('C2 Stop', await pos() == 0); await pg.tap('#rev'); await a.wait(80); ok('C2 pause after Stop', await pos() == 0)
+    await a.wait(500); await pg.tap('#rev'); await a.wait(80); ok('C2 reverse', await pos() == -1); await pg.tap('#fwd'); await a.wait(80); ok('C2 forward slows to Stop', await pos() == 0)
+    await a.reload(); await a.connect(False); ok('C3 choice is kept', await a.js('cfg.slider') is False); await a.js("useHub('lego')"); ok('C3 same for both hubs', await a.js('cfg.slider') is False); await a.js("useHub('jmc')")
+    await pg.tap('#fwd'); await a.wait(80); await pg.tap('#control'); await a.wait(80); ok('C4 switching keeps the speed', await pos() == 1 and await a.js('cfg.slider')); await pg.tap('#stop'); await a.wait(600)
+    await m.move(x, y); await m.down(); await a.wait(500); ok('C1 back to the slider', await pg.is_visible('#slider')); await m.up(); await a.wait(80); ok('C1 release stops again', await pos() == 0); await a.wait(500)
+    await m.down(); await a.wait(500); await a.js("$('control').click()"); await a.wait(80); ok('C4 switching with the slider held stops', await pos() == 0 and not await pg.is_visible('#slider')); await m.up(); await a.wait(80); ok('C4 stays stopped', await pos() == 0)
+    for w, h in ((375, 553), (320, 480)):
+        await pg.set_viewport_size(dict(width=w, height=h)); await a.js('rang.hidden=false'); await a.shot(f'12_bar_{w}'); ok(f'top bar fits {w}', not await a.js(LAYOUT) and await a.js('bar.scrollWidth<=bar.clientWidth'), await a.js(LAYOUT))
+    await pg.tap('#mode'); ok('C1 not in the program view', not await pg.is_visible('#control')); ok('no page errors, buttons', not a.errs, a.errs)
+
 async def slider(b):
     a = await App().open(b, prog=False); pg = a.pg; m = pg.mouse; pos = lambda: a.js('pos'); x, y = await a.mid('#fwd')
     await m.move(x, y); await m.down(); await a.wait(150); ok('H1 creeps from the first touch, no slider yet', await pos() == .5 and not await pg.is_visible('#slider')); await a.wait(350); ok('H1 slider opens', await pg.is_visible('#slider') and await pos() == .5)
@@ -163,6 +181,6 @@ async def sizes(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for group in ((building, running, turning), (joining, ending, slider), (sizes,)): await asyncio.gather(*(t(b) for t in group))
+        for group in ((building, running, turning), (joining, ending, slider, buttons), (sizes,)): await asyncio.gather(*(t(b) for t in group))
         print('Screenshots in', OUT); await b.close()
 if __name__ == '__main__': asyncio.run(main())

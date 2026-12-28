@@ -71,7 +71,8 @@ p.ver{font-size:14px;opacity:.75}
 
 .ico{width:44px;height:44px;border-radius:14px;background:none;padding:7px;flex:none}
 .ico svg{display:block;width:30px;height:30px}
-#mode{background:#fff}
+#mode,#control{background:#fff}
+@media (max-width:359px){#rang{display:none}}   /* no room beside the buttons; the first dot still blinks */
 #prog{display:grid;grid-template:44px minmax(0,214fr) minmax(0,84fr) minmax(160px,160fr)/minmax(0,128fr) minmax(0,199fr);gap:10px 16px;max-width:520px;margin:auto}
 #prog .bar,#track,#tray{grid-column:1/-1}
 #track{background:#FFFDF8;border-radius:28px;padding:12px 10px}
@@ -146,6 +147,7 @@ p.ver{font-size:14px;opacity:.75}
 <main id="drive" class="screen" hidden>
   <div class="bar" id="bar">
     <button id="mode" class="ico"></button>
+    <button id="control" class="ico"></button>
     <span id="dot" role="img" aria-label="Connected"></span><span id="demo" hidden>Demo</span><span id="rang" hidden>Rangiermode</span>
     <span style="flex:1"></span><button id="empty" class="ico" hidden></button><span id="v"></span>
     <button id="gear" aria-label="Parent settings, hold for 3 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="#1F2A37" aria-hidden="true"><circle cx="12" cy="12" r="6" stroke-width="3"/><circle cx="12" cy="12" r="9.5" stroke-width="4" stroke-dasharray="3.73 3.73"/></svg></button>
@@ -189,7 +191,7 @@ p.ver{font-size:14px;opacity:.75}
   <label class="row"><span>Show the Program button</span><input id="showprog" type="checkbox"></label>
   <div id="progset"></div>
   <h2>Rangiermode</h2>
-  <p>This is the slowest speed on the slider that opens when you hold Forward or Reverse. The snail in a program uses these values too.</p>
+  <p>This is the slowest speed on the slider that opens when you hold Forward or Reverse, if you drive with the slider. The snail in a program uses these values too.</p>
   <div id="creep"></div>
   <h2>Train</h2>
   <p>These settings are for the <b id="hubname"></b>. Each kind of hub keeps its own speeds, port and direction.</p>
@@ -204,7 +206,7 @@ p.ver{font-size:14px;opacity:.75}
 
 <script>
 'use strict';
-const VERSION = '9 · 28 Dec 2026';   // raise this with every update
+const VERSION = '10 · 28 Dec 2026';   // raise this with every update
 const uuid = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
 const LEGO_SERVICE = '00001623-1212-efde-1623-785feabcd123', LEGO_CHAR = '00001624-1212-efde-1623-785feabcd123';
 const MAX_BYTE = 76;          // 30% of 255. Nothing faster is ever sent.
@@ -241,7 +243,7 @@ if (tuning.jmc.push === 60 && tuning.jmc.gap === 240) { tuning.jmc.push = TUNING
 if (tuning.lego.steps.join() === '18,21,24,27,30') tuning.lego.steps = [...TUNING.lego.steps];   // untouched version 8 values
 if (stored.lego && tuning.lego.power === 18) tuning.lego.power = TUNING.lego.power;
 let hub = 'jmc';         // the kind of hub whose tuning is in cfg
-const cfg = {sound: !!stored.sound, prog: stored.prog !== false, bar: within(stored.bar, 1, 5, 2), ...tuning.jmc};
+const cfg = {sound: !!stored.sound, slider: stored.slider !== false, prog: stored.prog !== false, bar: within(stored.bar, 1, 5, 2), ...tuning.jmc};
 const stash = () => { for (const k in TUNING[hub]) tuning[hub][k] = cfg[k]; };
 function useHub(kind) { stash(); hub = kind; Object.assign(cfg, tuning[kind]); }
 // The JG_JMC values stay at the top level, where earlier versions stored them.
@@ -312,6 +314,7 @@ function letGo() {
 }
 function down(d, e) {
   if (held || !link || link.lost) return;
+  if (!cfg.slider) return step(d);                 // buttons only: every press is one step, however long
   lastTap = Date.now();
   const h = held = {d, at: Date.now(), x: e.clientX, y: e.clientY, y0: e.clientY, still: pos === 0, waited: Date.now() < pauseUntil, open: false, want: d / 2};
   try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
@@ -659,11 +662,20 @@ const UNDO_SVG = '<svg width="28" height="28" viewBox="0 0 30 30" fill="none" st
 const PROGRAM_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 9H26V22H4" fill="none" stroke="#1F2A37" stroke-width="2.5"/><rect x="1" y="3" width="11" height="12" rx="3" fill="#1B7F4B"/><rect x="18" y="3" width="11" height="12" rx="3" fill="#1D5FA8"/><rect x="9.5" y="16" width="11" height="12" rx="3" fill="#F2A900"/></svg>';
 const DRIVE_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="5" y="1" width="20" height="28" rx="6" fill="#1F2A37"/><path d="M15 4.5 20 11H10Z" fill="#fff"/><rect x="11.5" y="12.5" width="7" height="5" rx="1" fill="#fff"/><path d="M15 25.5 10 19H20Z" fill="#fff"/></svg>';
 
+// Like the program button, this one shows what a tap changes to.
+const SLIDER_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 15V7a6 6 0 0 1 12 0v8Z" fill="#1B7F4B"/><path d="M9 15v8a6 6 0 0 0 12 0v-8Z" fill="#1D5FA8"/><circle cx="15" cy="15" r="6.5" fill="#fff" stroke="#1F2A37" stroke-width="3"/></svg>';
+const BUTTONS_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="1" width="24" height="13" rx="4" fill="#1B7F4B"/><path d="M15 4 19.500 11H10.500Z" fill="#fff"/><rect x="3" y="16" width="24" height="13" rx="4" fill="#1D5FA8"/><path d="M15 26 10.500 19H19.500Z" fill="#fff"/></svg>';
+function drawControl() {
+  $('control').hidden = view === 'prog';
+  $('control').innerHTML = cfg.slider ? BUTTONS_SVG : SLIDER_SVG;
+  $('control').setAttribute('aria-label', cfg.slider ? 'Drive with buttons' : 'Drive with the slider');
+}
 function setView(v) {
   view = v; $(v).prepend($('bar')); show(v);
   $('mode').innerHTML = v === 'prog' ? DRIVE_SVG : PROGRAM_SVG;
   $('mode').setAttribute('aria-label', v === 'prog' ? 'Drive' : 'Program');
   $('mode').hidden = v === 'drive' && !cfg.prog;
+  drawControl();
   draw();
 }
 const busy = () => run || (drag && drag.live);     // blocks can't change while running, nor by a second finger during a drag
@@ -671,6 +683,8 @@ const edit = f => { if (!busy()) change(steps.map(s => s.id === sel ? {...s, ...
 function add(kind) { if (!busy() && steps.length < MAX_STEPS) { change([...steps, newStep(kind)]); feedback(520, .05, 15); } }
 function select(id) { if (!busy()) { sel = sel === id ? null : id; draw(); } }
 $('mode').onclick = () => { if (drag && drag.live) return; sel = null; setPos(0); setView(view === 'prog' ? 'drive' : 'prog'); $('mode').focus({preventScroll: true}); };
+// A driving train keeps its speed. Only a slider that is still held ends, which stops the train as letting go does.
+$('control').onclick = () => { lastTap = Date.now(); if (held) setPos(0); cfg.slider = !cfg.slider; save(); drawControl(); feedback(520, .05, 15); };
 $('repeat').onclick = () => { if (busy()) return; repeat = !repeat; keep(); draw(); };
 $('less').onclick = () => edit(s => ({bars: Math.max(1, s.bars - 1)}));
 $('more').onclick = () => edit(s => ({bars: Math.min(5, s.bars + 1)}));

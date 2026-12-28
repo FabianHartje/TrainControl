@@ -36,12 +36,12 @@ A single-file web app (`index.html`) that lets children drive a brick train slow
 
 ## Status
 
-- Version 10 adds a picture button on the driving screen that switches between slider (the default) and buttons, which turns the hold slider off (`cfg.slider`). The user wants this switch on the kids' screen, not in the parent settings. It is shared by both kinds of hub.
+- Version 11: a picture button on the driving screen switches between the buttons (the default) and a permanent slider that replaces Forward and Reverse (`cfg.lever`). The train keeps the speed the slider is left at. The user wants this switch on the kids' screen, not in the parent settings. It is shared by both kinds of hub.
 - Version 9 gives each kind of hub its own connect button and adds the LEGO starting push.
 - Version 8 adds the LEGO Powered Up hub. Each kind of hub has its own speeds, port and direction (`TUNING`).
-- Version 7 adds the program view and the hold slider. Neither has been tried on the real train yet.
+- Version 7 adds the program view, not tried on the real train yet. Its hold slider was replaced in version 11.
 - The step runner only picks the wanted position. The one send loop stays the only place that writes to the hub.
-- Hold Forward or Reverse for a slider; letting go stops. Its slowest position is Rangiermode, which the snail in a program also uses. It pulses the motor, 150 ms on and 50 ms off by default.
+- Hold Forward or Reverse from standstill for Rangiermode; letting go stops. It is also the slider's first mark and the snail in a program. It pulses the motor, 150 ms on and 50 ms off by default.
 
 ## Next steps
 

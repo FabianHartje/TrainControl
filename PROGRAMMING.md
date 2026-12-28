@@ -120,7 +120,7 @@ The design canvas shows every state. Each screen exists because of these require
 | --- | --- |
 | 1 Start | P1 (unchanged) |
 | 2 Driving | D1 with the new Program button, PS1 |
-| 3 Hold and slide | H1 to H5 in `REQUIREMENTS.md` |
+| 3 Slider | H1 to H5 in `REQUIREMENTS.md` |
 | 4 Empty track | B9, R7 |
 | 5 Dragging a new block | B1, B7 |
 | 6 Program built | B5, B10, B11 |

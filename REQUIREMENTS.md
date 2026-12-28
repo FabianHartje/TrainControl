@@ -16,7 +16,7 @@ A child who can’t read should be able to drive the train, and stop it, without
 
 1. **Stop always wins.** It is the tallest button, in the middle, always visible and never disabled.
 2. **No reading needed.** Shape, colour and position carry the meaning. Words appear only for parents.
-3. **One tap, one step.** Tapping is enough to do everything. Holding a direction button adds a slider, and the program view adds dragging, but neither is needed to drive or to build a program.
+3. **One tap, one step.** Tapping is enough to do everything. Holding a direction button adds Rangiermode, and the slider and the program view add dragging, but tapping works there too.
 4. **Show what the train was told.** The lit dots always match the last command the hub accepted.
 5. **Calm, not flashy.** The train is the toy; the screen is only the remote.
 
@@ -24,7 +24,7 @@ A child who can’t read should be able to drive the train, and stop it, without
 
 ![Kids' view](images/driving-screen.png)
 
-Program button, slider or buttons, connection, version, settings\
+Program button, slider or buttons switch, connection, version, settings\
 Settings open after a 3-second hold\
 Forward, shown at step 3 of 5\
 Each tap fills one more dot\
@@ -82,26 +82,24 @@ The train is always in one of 11 positions: five reverse steps, Stop, and five f
 
 This also lets a child slow down gently without stopping. After any stop, the app waits 0.5 seconds before it accepts a direction, so the motor never switches straight from forward to reverse.
 
-### Hold and slide
-
-Holding Forward or Reverse opens a slider next to the finger. Sliding up drives faster forwards, sliding down slows the train, and sliding past the middle drives it backwards. The speed changes at once. Letting go stops the train.
-
-- The slider has 13 positions: Stop in the middle, and Rangiermode plus the five speed steps in each direction.
-- A press shorter than 0.35 seconds is a normal tap. The slider opens after 0.35 seconds, or sooner when the finger moves.
-- From standstill the train starts in Rangiermode at the first touch. While it is moving, the press first counts as one tap, and the slider starts at that speed.
-- Between forwards and backwards the app still sends Stop for 0.5 seconds. This protects the motor and is the only delay.
-- The slider appears on the side away from the finger. Touches pass through it, so Stop always works while it is open.
-
 ### Slider or buttons
 
 A picture button in the driving screen’s top bar switches between two ways to drive. Like the program button, it shows what a tap changes to: two stacked blocks for buttons, a track with a knob for the slider.
 
-- **Slider**, the default: taps and the hold slider, as described above.
-- **Buttons:** every press of Forward or Reverse is one step at once, however long it lasts. The slider never opens, and the train keeps driving after the finger lifts. Rangiermode is then only used by the snail in a program.
+- **Buttons**, the default: Forward, Stop and Reverse, as in the table above. Holding Forward or Reverse for 0.35 seconds or longer from standstill drives in Rangiermode until the finger lifts, then the train stops. While the train is moving, a press of any length is one step.
+- **Slider:** one tall slider takes the place of Forward and Reverse, with Stop beside it.
+
+![Slider](images/slider-screen.png)
+
+- The slider has 13 positions: Stop in the middle, then Rangiermode and the five speed steps in each direction. Up is forwards, down is backwards.
+- Dragging the knob or tapping a mark changes the speed at once. The train keeps that speed after the finger lifts.
+- Between forwards and backwards the app still sends Stop for 0.5 seconds. This protects the motor.
+- The knob shows where the slider is set. The bright marks show the last command the hub accepted.
+- Every stop puts the knob back in the middle.
 
 ### Rangiermode
 
-Rangiermode is the slowest position on the slider. The motor gets short pushes at low power with pauses between them, so the average speed can fall below the hub’s own minimum.
+Rangiermode is the slowest way to drive: a long press on the buttons, or the first mark from the middle on the slider. The motor gets short pushes at low power with pauses between them, so the average speed can fall below the hub’s own minimum.
 
 - The first dot blinks and the top bar shows “Rangiermode”.
 - Starting values are 1% power, a 150 ms push and a 50 ms pause. A parent can change all three.
@@ -114,20 +112,20 @@ Rangiermode is the slowest position on the slider. The motor gets short pushes a
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| D1 | The driving view has exactly three driving controls: Forward, Stop and Reverse. Two picture buttons in the top bar open the program view and switch between slider and buttons. | Must |
+| D1 | The driving view has only Forward, Stop and Reverse, or the slider and Stop. Two picture buttons in the top bar open the program view and switch between slider and buttons. | Must |
 | D2 | Taps follow the table in Controls and behaviour. | Must |
 | D3 | No setting, tap or error can send a speed above 30% (76 of 255) on a JG_JMC hub, or above 50% on a LEGO hub. The limit is checked again just before each command is sent. | Must |
 | D4 | The dots show the current step within 100 ms of the hub accepting it. | Must |
 | D5 | The app starts at Stop every time it opens or connects. | Must |
-| H1 | Holding a direction button for 0.35 seconds opens the slider, from standstill and while moving. | Must |
+| H1 | The slider replaces Forward and Reverse on the screen, and Stop stays visible beside it. Taking hold of the knob changes nothing by itself. | Must |
 | H2 | Sliding up is faster forwards and sliding down is slower, sent to the hub at once. The ends are step 5 in each direction. | Must |
 | H3 | Sliding past the middle reverses, with 0.5 seconds of Stop first. | Must |
-| H4 | Letting go stops the train. So does losing the touch, the connection or the screen. | Must |
-| H5 | Stop ends the slider, even with the finger still down. | Must |
-| C1 | A child can switch between Slider and Buttons with one tap on the driving screen. Slider is the default. | Must |
-| C2 | With Buttons, a press of any length is one step, sent at once, and the slider never opens. | Must |
+| H4 | The train keeps its speed when the finger lifts. Losing the connection or the screen stops it. | Must |
+| H5 | Stop also works with a finger on the slider, and puts the knob in the middle. That finger then does nothing until it touches again. | Must |
+| C1 | A child can switch between buttons and slider with one tap on the driving screen. Buttons are the default. | Must |
+| C2 | With the buttons, a long press from standstill is Rangiermode, and letting go stops the train. | Must |
 | C3 | The choice is kept on the phone and is the same for both kinds of hub. | Must |
-| C4 | Switching keeps a driving train at its speed. If the slider is still held, the train stops. | Must |
+| C4 | Switching keeps a driving train at its speed. In Rangiermode, or with a finger on the controls, the train stops. | Must |
 
 ### Safety
 
@@ -236,7 +234,8 @@ The first version is ready when all of these pass with the real train on the tra
 - [ ] With all steps set to the maximum, no command sent has a speed above 76.
 - [ ] Locking the phone while driving stops the train. Repeat 10 times and note any failure.
 - [ ] Walking out of range shows the red screen. On return, the train stops and stays stopped.
-- [ ] Holding Forward and sliding up, down and past the middle drives faster, slower and backwards. Letting go stops the train.
+- [ ] The slider drives faster, slower and backwards, and the train keeps its speed after letting go.
+- [ ] Holding Forward or Reverse from standstill drives in Rangiermode, and letting go stops the train.
 - [ ] A LEGO train connects, starts at step 1, gets faster up to step 5 and stops from every step in both directions.
 - [ ] A child can start, slow and stop the train without being told how.
 
